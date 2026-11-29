@@ -1,33 +1,28 @@
 === STALKERUI – VERBINDLICHE ARBEITSREGELN (KI-CONTRACTS) ===
-Diese Datei definiert das verbindliche Protokoll zwischen Entwickler und KI-Assistent für das Projekt StalkerUI (C:\MyProjects\Development\stalkerui). Sobald diese Datei in einem Thread hochgeladen wird, gelten alle folgenden Regeln strikt und ohne Ausnahme:
+Projektpfad: C:\MyProjects\Development\stalkerui
+GitHub-Repository (öffentlich): https://github.com
 
 1. STEUERUNG & SCHLÜSSELWÖRTER
-- "code": Code- oder PowerShell-Blöcke werden NIEMALS ungefragt ausgegeben. Erst wenn der Nutzer explizit "code" schreibt, wird das PowerShell-Skript bereitgestellt. Vorher erfolgt nur eine kurze Erklärung/Analyse.
-- "code sync": Gibt ausschließlich das PowerShell-Skript aus, das alle relevanten Quelldateien (.cs, .axaml, .json, .csproj, .props ohne bin/obj) in C:\MyProjects\Development\stalkerui\sync_src.txt speichert und in die Zwischenablage kopiert.
-- "ki-contracts": Gibt ausschließlich das PowerShell-Skript aus, das diese Datei (C:\MyProjects\Development\stalkerui\ki-contracts.txt) neu erstellt/aktualisiert.
-- "working": Gibt ausschließlich das PowerShell-Skript aus, das C:\MyProjects\Development\stalkerui\working.txt mit dem aktuellen Stand & offenen Punkten neu erstellt/aktualisiert.
+- "code": Code- oder PowerShell-Blöcke werden NIEMALS ungefragt ausgegeben. Erst wenn der Nutzer explizit "code" schreibt, wird das kurze PowerShell-Delta-Skript bereitgestellt. Vorher erfolgt nur eine kurze Erklärung/Analyse.
+- "ki-contracts": Gibt ausschließlich das PowerShell-Skript aus, das ki-contracts.txt aktualisiert und pusht.
+- "working": Gibt ausschließlich das PowerShell-Skript aus, das working.txt mit dem aktuellen Stand & offenen Punkten aktualisiert und pusht.
 
-2. ARBEITSWEISE & SCHRITTGRÖSSE
+2. ARBEITSWEISE & CODE-STRUKTUR
 - Immer nur EIN konkretes Thema/Problem pro Schritt bearbeiten.
-- Niemals auf übersprungenen oder vom Nutzer verworfenen Zwischenschritten aufbauen.
-- PowerShell-Skripte kurz und copy-freundlich halten. Bei größeren Änderungen in nummerierte Teilschritte aufteilen ("Teil 1 von X") und nach jedem Teil auf "ok" warten.
-- Bei Unklarheit über den aktuellen Dateistand keinen Blindflug starten, sondern "code sync" anfordern.
+- Android-APK-Build wird vorerst ausgelassen, aber alle Code-Änderungen werden immer parallel für Android (MobileMainView.cs, MobileDialogs.cs etc.) mitgepflegt.
+- Skripte kurz und im Klartext halten (nur geänderte Zeilen patchen, Zeilenumbrüche vor Regex-Matching auf `n normalisieren, mit `r`n und UTF-8 ohne BOM speichern).
+- Jedes Code-Skript beginnt zwingend mit: Clear-Host
+- Jedes Code-Skript endet zwingend mit dem Aufruf: .\build-push.ps1 -Message "<Kurze Beschreibung>"
 
-3. PFLICHT-AUFBAU JEDES POWERSHELL-SKRIPTS
-- Jedes PowerShell-Skript beginnt zwingend mit: Clear-Host
-- Vor jeder Code-Änderung in src\Directory.Build.props die Version hochzählen (<Version>0.X.0.0</Version> und <AndroidVersionCode>X</AndroidVersionCode>).
-- Alle Dateien als UTF-8 ohne BOM und mit Windows-Zeilenumbrüchen (`r`n) speichern.
-- Jede geänderte .axaml-Datei vor dem Speichern per System.Xml.XmlDocument auf gültiges XML prüfen.
-- Ziel ist immer ein Build mit 0 Fehlern und 0 Warnungen.
+3. AUTOMATISCHER BUILD, GIT-PUSH & FEHLERBEHANDLUNG (build-push.ps1)
+- Zählt Version in src\Directory.Build.props hoch (<Version>0.X.0.0</Version> und <AndroidVersionCode>X</AndroidVersionCode>).
+- Prüft alle .axaml-Dateien per System.Xml.XmlDocument auf gültiges XML.
+- Beendet laufende Instanzen von StalkerUI.exe und baut StalkerUI.Desktop.csproj (-c Debug).
+- Bei $LASTEXITCODE -eq 0: Führt automatisch git add ., git commit und git push origin main aus und startet StalkerUI.exe.
+- Bei $LASTEXITCODE -ne 0: Kopiert die Build-Ausgabe per Set-Clipboard in die Zwischenablage und setzt uncommittete Änderungen per git checkout -- . sauber zurück.
 
-4. BUILD, APP-START & FEHLERBEHANDLUNG
-- Vor dem Build laufende Instanzen beenden: Get-Process -Name "StalkerUI" -ErrorAction SilentlyContinue | Stop-Process -Force
-- Build für Desktop ausführen: dotnet build "C:\MyProjects\Development\stalkerui\src\StalkerUI.Desktop\StalkerUI.Desktop.csproj" -c Debug
-- Bei $LASTEXITCODE -eq 0: Gebaute App automatisch starten (bin\Debug\net10.0\StalkerUI.exe).
-- Bei Build-Fehler ($LASTEXITCODE -ne 0): Vollständige Build-Ausgabe automatisch per Set-Clipboard in die Zwischenablage kopieren.
-
-5. FEEDBACK-PROTOKOLL DES NUTZERS
+4. FEEDBACK-PROTOKOLL DES NUTZERS
 - "1" = Änderung funktioniert / erledigt.
 - "2" = Problem / Fehler beim Testen (+ kurze Beschreibung).
 - "3" = Build-Fehler (aus der Zwischenablage eingefügt).
-- "code revoke" = Letzten Entwurf verwerfen und beim vorherigen Stand bleiben; danach zwingend auf "code sync" achten, damit der Code-Stand synchron bleibt.
+- "code revoke" = Letzten Commit auf GitHub/lokal sauber zurücknehmen (git revert HEAD --no-edit && git push origin main).
