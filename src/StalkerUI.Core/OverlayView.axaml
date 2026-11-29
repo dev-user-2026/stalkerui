@@ -44,7 +44,7 @@
       <TextBlock Classes="status" Classes.ok="{Binding Connected}" Text="{Binding TopChannelText}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="680"/>
       <TextBlock Classes="status" Classes.ok="{Binding Connected}" Text="{Binding NowTitle}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="680"/>
       <TextBlock Classes="status" Classes.ok="{Binding Connected}" Text="{Binding TopRemainingText}" IsVisible="{Binding TopRemainingVisible}" FontSize="18" HorizontalAlignment="Center"/>
-      <TextBlock Classes="status" Classes.ok="{Binding Connected}" Text="{Binding TopActionHint}" IsVisible="{Binding TopActionVisible}" FontSize="15" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="680" Margin="0,2,0,0"/>
+      <TextBlock Classes="status" Classes.ok="{Binding Connected}" Text="{Binding TopActionHint}" IsVisible="{Binding TopActionVisible}" FontSize="15" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="960" Margin="0,2,0,0"/>
     </StackPanel>
     <WrapPanel IsVisible="{Binding HintVisible}" VerticalAlignment="Bottom" HorizontalAlignment="Center" MaxWidth="1100" Margin="0,0,0,14" Opacity="0.85">
       <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Up" Click="OnKeyButton" Content="{local:T hint_chan_up}"/>
