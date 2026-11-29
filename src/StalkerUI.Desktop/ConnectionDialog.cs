@@ -11,6 +11,7 @@ public sealed class ConnectionDialog : Window
         Width = 460;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
+        ShowInTaskbar = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         var view = new ConnectionView(settings);
