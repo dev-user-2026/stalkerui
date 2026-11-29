@@ -230,7 +230,6 @@ public sealed partial class MainViewModel
         {
             AppLog.Write(ex);
             Connected = false;
-            SetPhaseHint("");
             LastConnectionError = Short(ex);
             if (_services.Count == 0 && ChannelCache.LoadFallback(_settings) is { } fallbackCache)
                 await RestoreFromCacheAsync(fallbackCache);
@@ -243,7 +242,7 @@ public sealed partial class MainViewModel
                 Current = (await GetChannelsAsync(_bouquet)).FirstOrDefault();
                 Raise(nameof(BouquetName)); Raise(nameof(SortText)); RefreshInfo();
             }
-            Notify(Loc.T("msg_conn_failed", LastConnectionError));
+            SetPhaseHint(Loc.T("msg_conn_failed", LastConnectionError));
             if (reopenDialogOnFail) RequestConnectionDialog();
         }
     }
