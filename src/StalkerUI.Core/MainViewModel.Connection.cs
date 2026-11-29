@@ -79,7 +79,8 @@ public sealed partial class MainViewModel
         PortalStore.ApplyToProviderFile(p);
         var parsed = ProviderList.Load();
         _settings.PortalUrl = p.PortalUrl.Trim();
-        _settings.Mac = parsed.Macs.FirstOrDefault()?.Mac ?? "";
+        var keepActive = !string.IsNullOrWhiteSpace(_settings.ActiveMac) && parsed.Macs.Any(m => m.Mac.Equals(_settings.ActiveMac, StringComparison.OrdinalIgnoreCase) && !m.IsExpired(DateTime.Now));
+        _settings.Mac = keepActive ? _settings.ActiveMac : "";
         _settings.Save();
         await ConnectAsync(reopenDialogOnFail: false);
     }

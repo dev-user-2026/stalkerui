@@ -51,6 +51,21 @@ public sealed partial class MainViewModel
             }
             (bouquets, services, matched) = ChannelBuilder.Build(entries, portal);
         }
+        else if (_api != null)
+        {
+            try
+            {
+                var gMap = await _api.GetGenresAsync();
+                portal = await _api.GetChannelsForGenresAsync(gMap);
+                (bouquets, services, matched) = ChannelBuilder.BuildFromPortal(portal, gMap);
+            }
+            catch (Exception ex)
+            {
+                AppLog.Write(ex);
+                portalError = Short(ex);
+                (bouquets, services, matched) = (new List<Bouquet>(), new Dictionary<string, List<Channel>>(), 0);
+            }
+        }
         else
         {
             var provider = ProviderList.Load();
