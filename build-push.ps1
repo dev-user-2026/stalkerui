@@ -21,17 +21,8 @@ try {
         $verLabel = "update"
     }
 
-    # 2. Alle .axaml-Dateien auf gültiges XML prüfen
-    Get-ChildItem -Path (Join-Path $root "src") -Recurse -Filter "*.axaml" | ForEach-Object {
-        $xml = New-Object System.Xml.XmlDocument
-        $xml.Load($_.FullName)
-    }
-
-    # 3. Laufende Instanz beenden & Desktop-Build ausführen
-    Get-Process -Name "StalkerUI" -ErrorAction SilentlyContinue | Stop-Process -Force
-    $csproj = Join-Path $root "src\StalkerUI.Desktop\StalkerUI.Desktop.csproj"
-    $buildOutput = & dotnet build $csproj -c Debug 2>&1 | Out-String
-
+    # 2. Plattform-Build (XML-Prüfung + Build) ohne Start ausführen
+    $buildOutput = & (Join-Path $root "build.ps1") -NoRun 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0) {
         $buildOutput | Set-Clipboard
         git checkout -- .
@@ -40,7 +31,7 @@ try {
         exit 1
     }
 
-    # 4. working.txt automatisch auf neue Version & letzte Änderung aktualisieren
+    # 3. working.txt automatisch auf neue Version & letzte Änderung aktualisieren
     $workingPath = Join-Path $root "working.txt"
     $ts = Get-Date -Format "yyyy-MM-dd HH:mm"
     $entryLine = "- [$ts] v$verLabel`: $Message"
@@ -57,7 +48,7 @@ try {
     }
     [System.IO.File]::WriteAllText($workingPath, ($wContent -replace "`r?`n", "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
 
-    # 5. sync_src.txt automatisch aktualisieren
+    # 4. sync_src.txt automatisch aktualisieren
     $srcDir = Join-Path $root "src"
     $syncPath = Join-Path $root "sync_src.txt"
     $sb = New-Object System.Text.StringBuilder
@@ -74,7 +65,7 @@ try {
     }
     [System.IO.File]::WriteAllText($syncPath, ($sb.ToString() -replace "`r?`n", "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
 
-    # 6. Commit & Push auf GitHub + App im eigenen Ordner starten
+    # 5. Commit & Push auf GitHub + App im eigenen Ordner starten
     git add .
     $hasChanges = git status --porcelain
     if ($hasChanges) {
