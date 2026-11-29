@@ -75,9 +75,14 @@ public sealed class ProviderList
 
         MacEntry? Find(string mac) => string.IsNullOrWhiteSpace(mac) ? null : Macs.FirstOrDefault(m => m.Mac.Equals(mac.Trim(), StringComparison.OrdinalIgnoreCase));
 
-        Add(Find(chosen));
-        var last = Find(lastWorking);
-        if (last != null && !last.IsExpired(now)) Add(last);
+        if (!string.IsNullOrWhiteSpace(chosen))
+            Add(Find(chosen) ?? new MacEntry(chosen.Trim().ToUpperInvariant(), null));
+        if (!string.IsNullOrWhiteSpace(lastWorking))
+        {
+            var last = Find(lastWorking);
+            if (last == null || !last.IsExpired(now))
+                Add(last ?? new MacEntry(lastWorking.Trim().ToUpperInvariant(), null));
+        }
 
         // Zuerst alle gültigen MACs (längste Laufzeit zuerst -> sofortiger Treffer!), danach restliche MACs
         foreach (var m in Macs.Where(m => !m.IsExpired(now)).OrderByDescending(m => m.Expires.HasValue).ThenByDescending(m => m.Expires))

@@ -91,7 +91,7 @@ public sealed class StalkerClient : IDisposable
             var sw = System.Diagnostics.Stopwatch.StartNew();
             try
             {
-                await AuthenticateAsync(entry.Mac, fast: i > 0);
+                await AuthenticateAsync(entry.Mac, fast: true);
                 sw.Stop();
                 log?.Invoke($"[CONNECT {i + 1:D3}/{limit:D3}] {entry.Mac} | Dauer: {sw.Elapsed.TotalSeconds:F2}s | VERBUNDEN ({CachedGenres.Count} Genres)");
                 _index = i;
