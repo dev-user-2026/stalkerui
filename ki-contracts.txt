@@ -1,9 +1,11 @@
 === STALKERUI – VERBINDLICHE ARBEITSREGELN (KI-CONTRACTS) ===
 Projektpfad: C:\MyProjects\Development\stalkerui
-GitHub-Repository (öffentlich): https://github.com
+GitHub-Repository: https://github.com
+Dateien für neuen Chat-Start: ki-contracts.txt + working.txt + sync_src.txt (wird bei jedem Build automatisch aktuell gehalten)
 
 1. STEUERUNG & SCHLÜSSELWÖRTER
 - "code": Code- oder PowerShell-Blöcke werden NIEMALS ungefragt ausgegeben. Erst wenn der Nutzer explizit "code" schreibt, wird das kurze PowerShell-Delta-Skript bereitgestellt. Vorher erfolgt nur eine kurze Erklärung/Analyse.
+- "code sync": Erzeugt/aktualisiert sync_src.txt sofort und kopiert den Inhalt in die Zwischenablage.
 - "ki-contracts": Gibt ausschließlich das PowerShell-Skript aus, das ki-contracts.txt aktualisiert und pusht.
 - "working": Gibt ausschließlich das PowerShell-Skript aus, das working.txt mit dem aktuellen Stand & offenen Punkten aktualisiert und pusht.
 
@@ -14,11 +16,11 @@ GitHub-Repository (öffentlich): https://github.com
 - Jedes Code-Skript beginnt zwingend mit: Clear-Host
 - Jedes Code-Skript endet zwingend mit dem Aufruf: .\build-push.ps1 -Message "<Kurze Beschreibung>"
 
-3. AUTOMATISCHER BUILD, GIT-PUSH & FEHLERBEHANDLUNG (build-push.ps1)
+3. AUTOMATISCHER BUILD, SYNC_SRC, GIT-PUSH & FEHLERBEHANDLUNG (build-push.ps1)
 - Zählt Version in src\Directory.Build.props hoch (<Version>0.X.0.0</Version> und <AndroidVersionCode>X</AndroidVersionCode>).
 - Prüft alle .axaml-Dateien per System.Xml.XmlDocument auf gültiges XML.
 - Beendet laufende Instanzen von StalkerUI.exe und baut StalkerUI.Desktop.csproj (-c Debug).
-- Bei $LASTEXITCODE -eq 0: Führt automatisch git add ., git commit und git push origin main aus und startet StalkerUI.exe.
+- Bei $LASTEXITCODE -eq 0: Aktualisiert automatisch sync_src.txt, führt git add ., git commit und git push origin main aus und startet StalkerUI.exe im Ausgabeverzeichnis.
 - Bei $LASTEXITCODE -ne 0: Kopiert die Build-Ausgabe per Set-Clipboard in die Zwischenablage und setzt uncommittete Änderungen per git checkout -- . sauber zurück.
 
 4. FEEDBACK-PROTOKOLL DES NUTZERS

@@ -40,7 +40,25 @@ try {
         exit 1
     }
 
-    # 4. Bei 0 Fehlern: Commit & Push auf GitHub + App im eigenen Ordner starten
+    # 4. sync_src.txt automatisch aktualisieren (alle relevanten Quelldateien unter src\)
+    $srcDir = Join-Path $root "src"
+    $syncPath = Join-Path $root "sync_src.txt"
+    $sb = New-Object System.Text.StringBuilder
+    $files = Get-ChildItem -Path $srcDir -Recurse -File | Where-Object {
+        $_.FullName -notmatch '\\(bin|obj)\\' -and
+        $_.Extension -in @('.cs', '.axaml', '.json', '.csproj', '.props')
+    } | Sort-Object FullName
+
+    foreach ($f in $files) {
+        $rel = $f.FullName.Substring($srcDir.Length + 1)
+        [void]$sb.AppendLine("=== $rel ===")
+        [void]$sb.AppendLine((Get-Content $f.FullName -Raw -Encoding UTF8).TrimEnd())
+        [void]$sb.AppendLine("")
+    }
+    $syncText = ($sb.ToString() -replace "`r?`n", "`r`n")
+    [System.IO.File]::WriteAllText($syncPath, $syncText, (New-Object System.Text.UTF8Encoding($false)))
+
+    # 5. Commit & Push auf GitHub + App im eigenen Ordner starten
     git add .
     $hasChanges = git status --porcelain
     if ($hasChanges) {
@@ -50,7 +68,7 @@ try {
 
     $outDir = Join-Path $root "src\StalkerUI.Desktop\bin\Debug\net10.0"
     $exePath = Join-Path $outDir "StalkerUI.exe"
-    Write-Host "Build & GitHub-Push erfolgreich ($verLabel). Starte $exePath ..." -ForegroundColor Green
+    Write-Host "Build, sync_src.txt & GitHub-Push erfolgreich ($verLabel). Starte $exePath ..." -ForegroundColor Green
     Start-Process -FilePath $exePath -WorkingDirectory $outDir
 }
 catch {
