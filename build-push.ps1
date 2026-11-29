@@ -2,7 +2,7 @@ param(
     [string]$Message = "Update"
 )
 $ErrorActionPreference = "Stop"
-$root = "C:\MyProjects\Development\stalkerui"
+$root = $PSScriptRoot
 Set-Location $root
 
 try {
@@ -40,7 +40,24 @@ try {
         exit 1
     }
 
-    # 4. sync_src.txt automatisch aktualisieren (alle relevanten Quelldateien unter src\)
+    # 4. working.txt automatisch auf neue Version & letzte Änderung aktualisieren
+    $workingPath = Join-Path $root "working.txt"
+    $ts = Get-Date -Format "yyyy-MM-dd HH:mm"
+    $entryLine = "- [$ts] v$verLabel`: $Message"
+    if (Test-Path $workingPath) {
+        $wContent = (Get-Content $workingPath -Raw -Encoding UTF8) -replace "`r`n", "`n"
+        $wContent = $wContent -replace 'Stand: Version [^\r\n|]+', "Stand: Version $verLabel"
+        if ($wContent -match '3\. LETZTE BUILDS \(AUTOMATISCH\)') {
+            $wContent = $wContent -replace '(3\. LETZTE BUILDS \(AUTOMATISCH\)\n)', "`$1$entryLine`n"
+        } else {
+            $wContent = $wContent.TrimEnd() + "`n`n3. LETZTE BUILDS (AUTOMATISCH)`n$entryLine`n"
+        }
+    } else {
+        $wContent = "=== STALKERUI – AKTUELLER PROJEKTSTAND (WORKING) ===`nStand: Version $verLabel`n`n3. LETZTE BUILDS (AUTOMATISCH)`n$entryLine`n"
+    }
+    [System.IO.File]::WriteAllText($workingPath, ($wContent -replace "`r?`n", "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
+
+    # 5. sync_src.txt automatisch aktualisieren
     $srcDir = Join-Path $root "src"
     $syncPath = Join-Path $root "sync_src.txt"
     $sb = New-Object System.Text.StringBuilder
@@ -55,10 +72,9 @@ try {
         [void]$sb.AppendLine((Get-Content $f.FullName -Raw -Encoding UTF8).TrimEnd())
         [void]$sb.AppendLine("")
     }
-    $syncText = ($sb.ToString() -replace "`r?`n", "`r`n")
-    [System.IO.File]::WriteAllText($syncPath, $syncText, (New-Object System.Text.UTF8Encoding($false)))
+    [System.IO.File]::WriteAllText($syncPath, ($sb.ToString() -replace "`r?`n", "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
 
-    # 5. Commit & Push auf GitHub + App im eigenen Ordner starten
+    # 6. Commit & Push auf GitHub + App im eigenen Ordner starten
     git add .
     $hasChanges = git status --porcelain
     if ($hasChanges) {
@@ -68,7 +84,7 @@ try {
 
     $outDir = Join-Path $root "src\StalkerUI.Desktop\bin\Debug\net10.0"
     $exePath = Join-Path $outDir "StalkerUI.exe"
-    Write-Host "Build, sync_src.txt & GitHub-Push erfolgreich ($verLabel). Starte $exePath ..." -ForegroundColor Green
+    Write-Host "Build, working.txt, sync_src.txt & GitHub-Push erfolgreich ($verLabel). Starte $exePath ..." -ForegroundColor Green
     Start-Process -FilePath $exePath -WorkingDirectory $outDir
 }
 catch {

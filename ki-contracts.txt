@@ -1,7 +1,6 @@
 === STALKERUI – VERBINDLICHE ARBEITSREGELN (KI-CONTRACTS) ===
-Projektpfad: C:\MyProjects\Development\stalkerui
 GitHub-Repository: https://github.com
-Dateien für neuen Chat-Start: ki-contracts.txt + working.txt + sync_src.txt (wird bei jedem Build automatisch aktuell gehalten)
+Dateien für neuen Chat-Start: ki-contracts.txt + working.txt + sync_src.txt (werden bei jedem Build automatisch aktualisiert)
 
 1. STEUERUNG & SCHLÜSSELWÖRTER
 - "code": Code- oder PowerShell-Blöcke werden NIEMALS ungefragt ausgegeben. Erst wenn der Nutzer explizit "code" schreibt, wird das kurze PowerShell-Delta-Skript bereitgestellt. Vorher erfolgt nur eine kurze Erklärung/Analyse.
@@ -12,19 +11,19 @@ Dateien für neuen Chat-Start: ki-contracts.txt + working.txt + sync_src.txt (wi
 2. ARBEITSWEISE & CODE-STRUKTUR
 - Immer nur EIN konkretes Thema/Problem pro Schritt bearbeiten.
 - Android-APK-Build wird vorerst ausgelassen, aber alle Code-Änderungen werden immer parallel für Android (MobileMainView.cs, MobileDialogs.cs etc.) mitgepflegt.
-- Skripte kurz und im Klartext halten (nur geänderte Zeilen patchen, Zeilenumbrüche vor Regex-Matching auf `n normalisieren, mit `r`n und UTF-8 ohne BOM speichern).
+- Skripte portabel halten (aktuelles Verzeichnis oder $PSScriptRoot nutzen, keine festen Laufwerkspfade erzwingen; Zeilenumbrüche vor Regex-Matching auf `n normalisieren, mit `r`n und UTF-8 ohne BOM speichern).
 - Jedes Code-Skript beginnt zwingend mit: Clear-Host
 - Jedes Code-Skript endet zwingend mit dem Aufruf: .\build-push.ps1 -Message "<Kurze Beschreibung>"
 
-3. AUTOMATISCHER BUILD, SYNC_SRC, GIT-PUSH & FEHLERBEHANDLUNG (build-push.ps1)
+3. AUTOMATISCHER BUILD, WORKING.TXT, SYNC_SRC & GIT-PUSH (build-push.ps1)
 - Zählt Version in src\Directory.Build.props hoch (<Version>0.X.0.0</Version> und <AndroidVersionCode>X</AndroidVersionCode>).
 - Prüft alle .axaml-Dateien per System.Xml.XmlDocument auf gültiges XML.
 - Beendet laufende Instanzen von StalkerUI.exe und baut StalkerUI.Desktop.csproj (-c Debug).
-- Bei $LASTEXITCODE -eq 0: Aktualisiert automatisch sync_src.txt, führt git add ., git commit und git push origin main aus und startet StalkerUI.exe im Ausgabeverzeichnis.
+- Bei $LASTEXITCODE -eq 0: Aktualisiert automatisch working.txt und sync_src.txt, führt git add ., git commit und git push origin main aus und startet StalkerUI.exe im Ausgabeverzeichnis.
 - Bei $LASTEXITCODE -ne 0: Kopiert die Build-Ausgabe per Set-Clipboard in die Zwischenablage und setzt uncommittete Änderungen per git checkout -- . sauber zurück.
 
-4. FEEDBACK-PROTOKOLL DES NUTZERS
+4. FEEDBACK-PROTOKOLL & ROLLBACK-SYNCHRONISATION
 - "1" = Änderung funktioniert / erledigt.
 - "2" = Problem / Fehler beim Testen (+ kurze Beschreibung).
-- "3" = Build-Fehler (aus der Zwischenablage eingefügt).
-- "code revoke" = Letzten Commit auf GitHub/lokal sauber zurücknehmen (git revert HEAD --no-edit && git push origin main).
+- "3" = Build-Fehler (aus der Zwischenablage eingefügt). WICHTIG FÜR DIE KI: Durch das automatische "git checkout -- ." in build-push.ps1 wurde der letzte Patch lokal komplett verworfen. Die KI muss ihren eigenen Gedächtnisstand ebenfalls auf den Zustand VOR dem fehlgeschlagenen Patch zurücksetzen und den korrigierten Fix vollständig neu auf diesem letzten sauberen Stand aufbauen (niemals auf dem verworfenen Patch aufbauen!).
+- "code revoke" = Letzten Commit auf GitHub/lokal sauber zurücknehmen (git revert HEAD --no-edit && git push origin main) und Gedächtnisstand der KI entsprechend zurücksetzen.
