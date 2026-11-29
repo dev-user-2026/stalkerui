@@ -230,6 +230,7 @@ public sealed partial class MainViewModel
         {
             AppLog.Write(ex);
             Connected = false;
+            SetPhaseHint("");
             LastConnectionError = Short(ex);
             if (_services.Count == 0 && ChannelCache.LoadFallback(_settings) is { } fallbackCache)
                 await RestoreFromCacheAsync(fallbackCache);
