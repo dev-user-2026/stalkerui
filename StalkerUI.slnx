@@ -1,0 +1,5 @@
+<Solution>
+  <!-- Standard: Desktop (zuerst = Startprojekt in Visual Studio) + Core. Android: all/StalkerUI.All.slnx oder das Projekt direkt bauen. -->
+  <Project Path="src/StalkerUI.Desktop/StalkerUI.Desktop.csproj" />
+  <Project Path="src/StalkerUI.Core/StalkerUI.Core.csproj" />
+</Solution>

@@ -1,0 +1,14 @@
+=== STALKERUI – AKTUELLER PROJEKTSTAND (WORKING) ===
+Stand: Version 0.74.0.0 | Projektpfad: C:\MyProjects\Development\stalkerui
+Dateien für neuen Chat-Start: ki-contracts.txt + working.txt + sync_src.txt
+
+1. BEREITS UMGESETZT & FUNKTIONIEREND
+- Mehrsprachigkeit (Loc.cs, de.json, en.json, dynamischer Download über LanguageDownloader.cs inkl. Batch-Übersetzung, HTML-Entity-Bereinigung & automatischem Schließen von LanguageAddDialog.cs).
+- Eingabe & UI-Schutz: Keine Windows-Systemtöne bei unbehandelten Tasten; Key.Left im Menü blättert nur bei Cycle-Zeilen; Klick ins TV-/schwarze Bild schließt weder Hauptmenü noch offene Dialoge.
+- Multi-Portal-Verwaltung (PortalStore.cs, PortalManagerDialog.cs), zentrale & portal-eigene M3U-Playlists, OpenATV-Sat-Bouquet-Import (OpenAtvImporter.cs, MainViewModel.SatBouquets.cs), Favoriten-Verschiebemodus.
+- Offline-/Timeout-Fallback (RestoreFromCacheAsync in MainViewModel.Connection.cs): Cache & Playlist werden schon beim Start vor ConnectAsync geladen, das erste Bouquet mit Sendern wird zuverlässig gewählt und bei Portal-Timeout nicht gelöscht.
+- Android-Code & Build-Umgebung: MobileMainView.cs verdrahtet alle Dialoge; Android-Build-Umgebung ist eingerichtet (wird aktuell bei Builds ausgelassen, Code-Änderungen werden aber immer für Android mitgepflegt).
+
+2. OFFENE PUNKTE / NÄCHSTE SCHRITTE
+- Android-APK-Build & Gerätetest vorerst zurückgestellt; alle neuen Features/Änderungen werden aber parallel in MobileMainView.cs / MobileDialogs.cs mitgepflegt.
+- Bereit für nächste gewünschte Features oder Feinschliffe auf dem Desktop.

@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Gemeinsamer Code: Oberfläche, ViewModel, Videowiedergabe (LibVLC).
+       Wird vom Desktop-Projekt (StalkerUI.Desktop) und vom Android-Projekt (StalkerUI.Android) verwendet. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>StalkerUI.Core</AssemblyName>
+    <RootNamespace>StalkerUI</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <!-- OverlayView/ConnectionView werden nur im Code erzeugt (Konstruktor mit Parametern), nicht per Runtime-Loader -->
+    <NoWarn>$(NoWarn);AVLN3001</NoWarn>
+      <DefineConstants>$(DefineConstants);TEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Sprachdateien (JSON) in die App einbetten; weitere Sprachen können zusätzlich als Dateien abgelegt werden -->
+    <EmbeddedResource Include="Languages\*.json" LogicalName="StalkerUI.Languages.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Mitgelieferte Startdaten (werden beim ersten Start in den Datenordner kopiert; siehe SeedData) -->
+
+</ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.6" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.6" />
+    <!-- LibVLC-Wrapper ohne Avalonia-View (die View gibt es nur für Desktop; Android nutzt SoftwareVideoView) -->
+    <PackageReference Include="LibVLCSharp" Version="3.9.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\Flags\*.png" />
+  </ItemGroup>
+</Project>

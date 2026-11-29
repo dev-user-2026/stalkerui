@@ -1,0 +1,15 @@
+* text=auto
+*.cs text diff=csharp
+*.axaml text
+*.slnx text
+*.csproj text
+*.json text
+*.md text
+*.cmd text eol=crlf
+*.sh text eol=lf
+*.dll binary
+*.so binary
+*.dylib binary
+*.apk binary
+*.png binary
+*.ico binary

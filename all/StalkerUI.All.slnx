@@ -1,0 +1,7 @@
+<Solution>
+  <!-- Alle Projekte inkl. Android (braucht die .NET-Workload "android", Android SDK und JDK 21). Desktop steht zuerst (= Startprojekt).
+       Liegt absichtlich nicht im Hauptordner, damit "dotnet build" dort eindeutig StalkerUI.slnx (Desktop) verwendet. -->
+  <Project Path="../src/StalkerUI.Desktop/StalkerUI.Desktop.csproj" />
+  <Project Path="../src/StalkerUI.Core/StalkerUI.Core.csproj" />
+  <Project Path="../src/StalkerUI.Android/StalkerUI.Android.csproj" />
+</Solution>

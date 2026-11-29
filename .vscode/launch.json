@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "StalkerUI.Desktop",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build desktop",
+      "program": "${workspaceFolder}/bin/StalkerUI.Desktop/Debug/net10.0/StalkerUI.dll",
+      "cwd": "${workspaceFolder}/bin/StalkerUI.Desktop/Debug/net10.0",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    }
+  ]
+}

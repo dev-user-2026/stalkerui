@@ -1,0 +1,33 @@
+=== STALKERUI – VERBINDLICHE ARBEITSREGELN (KI-CONTRACTS) ===
+Diese Datei definiert das verbindliche Protokoll zwischen Entwickler und KI-Assistent für das Projekt StalkerUI (C:\MyProjects\Development\stalkerui). Sobald diese Datei in einem Thread hochgeladen wird, gelten alle folgenden Regeln strikt und ohne Ausnahme:
+
+1. STEUERUNG & SCHLÜSSELWÖRTER
+- "code": Code- oder PowerShell-Blöcke werden NIEMALS ungefragt ausgegeben. Erst wenn der Nutzer explizit "code" schreibt, wird das PowerShell-Skript bereitgestellt. Vorher erfolgt nur eine kurze Erklärung/Analyse.
+- "code sync": Gibt ausschließlich das PowerShell-Skript aus, das alle relevanten Quelldateien (.cs, .axaml, .json, .csproj, .props ohne bin/obj) in C:\MyProjects\Development\stalkerui\sync_src.txt speichert und in die Zwischenablage kopiert.
+- "ki-contracts": Gibt ausschließlich das PowerShell-Skript aus, das diese Datei (C:\MyProjects\Development\stalkerui\ki-contracts.txt) neu erstellt/aktualisiert.
+- "working": Gibt ausschließlich das PowerShell-Skript aus, das C:\MyProjects\Development\stalkerui\working.txt mit dem aktuellen Stand & offenen Punkten neu erstellt/aktualisiert.
+
+2. ARBEITSWEISE & SCHRITTGRÖSSE
+- Immer nur EIN konkretes Thema/Problem pro Schritt bearbeiten.
+- Niemals auf übersprungenen oder vom Nutzer verworfenen Zwischenschritten aufbauen.
+- PowerShell-Skripte kurz und copy-freundlich halten. Bei größeren Änderungen in nummerierte Teilschritte aufteilen ("Teil 1 von X") und nach jedem Teil auf "ok" warten.
+- Bei Unklarheit über den aktuellen Dateistand keinen Blindflug starten, sondern "code sync" anfordern.
+
+3. PFLICHT-AUFBAU JEDES POWERSHELL-SKRIPTS
+- Jedes PowerShell-Skript beginnt zwingend mit: Clear-Host
+- Vor jeder Code-Änderung in src\Directory.Build.props die Version hochzählen (<Version>0.X.0.0</Version> und <AndroidVersionCode>X</AndroidVersionCode>).
+- Alle Dateien als UTF-8 ohne BOM und mit Windows-Zeilenumbrüchen (`r`n) speichern.
+- Jede geänderte .axaml-Datei vor dem Speichern per System.Xml.XmlDocument auf gültiges XML prüfen.
+- Ziel ist immer ein Build mit 0 Fehlern und 0 Warnungen.
+
+4. BUILD, APP-START & FEHLERBEHANDLUNG
+- Vor dem Build laufende Instanzen beenden: Get-Process -Name "StalkerUI" -ErrorAction SilentlyContinue | Stop-Process -Force
+- Build für Desktop ausführen: dotnet build "C:\MyProjects\Development\stalkerui\src\StalkerUI.Desktop\StalkerUI.Desktop.csproj" -c Debug
+- Bei $LASTEXITCODE -eq 0: Gebaute App automatisch starten (bin\Debug\net10.0\StalkerUI.exe).
+- Bei Build-Fehler ($LASTEXITCODE -ne 0): Vollständige Build-Ausgabe automatisch per Set-Clipboard in die Zwischenablage kopieren.
+
+5. FEEDBACK-PROTOKOLL DES NUTZERS
+- "1" = Änderung funktioniert / erledigt.
+- "2" = Problem / Fehler beim Testen (+ kurze Beschreibung).
+- "3" = Build-Fehler (aus der Zwischenablage eingefügt).
+- "code revoke" = Letzten Entwurf verwerfen und beim vorherigen Stand bleiben; danach zwingend auf "code sync" achten, damit der Code-Stand synchron bleibt.

@@ -1,0 +1,381 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
+using LibVLCSharp.Avalonia;
+
+namespace StalkerUI;
+
+public partial class MainWindow : Window
+{
+    readonly MainViewModel _vm = new();
+    OverlayWindow? _overlay;
+    // Unter Linux/X11 übernimmt der Fenstermanager Position/Größe des Overlays oft erst nach dem Anzeigen
+    // (und das Hauptfenster meldet seine Position erst nach dem ersten Verschieben richtig):
+    // deshalb wird das Overlay nach dem Start einige Sekunden lang nachsynchronisiert.
+    readonly DispatcherTimer _syncTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    int _syncTicks;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        DataContext = _vm;
+        PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty) _vm.IsFullScreen = WindowState == Avalonia.Controls.WindowState.FullScreen; if (e.Property == BoundsProperty && Bounds.Height > 100) _vm.ViewportHeight = Bounds.Height; };
+
+                _vm.SatImportDialogRequested += async () =>
+        {
+            var dlg = new Avalonia.Controls.Window
+            {
+                Title = Loc.T("dlg_sat_title"),
+                Width = 480, CanResize = false,
+                WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner,
+                Background = Avalonia.Media.SolidColorBrush.Parse("#FF162036"),
+                Foreground = Avalonia.Media.Brushes.White
+            };
+            var ipBox = new Avalonia.Controls.TextBox { Text = _vm.Settings.SatIp, Watermark = Loc.T("wm_ip") };
+            var userBox = new Avalonia.Controls.TextBox { Text = string.IsNullOrEmpty(_vm.Settings.SatUser) ? "root" : _vm.Settings.SatUser, Watermark = "root" };
+            var passBox = new Avalonia.Controls.TextBox { Text = _vm.Settings.SatPass, PasswordChar = '*', Watermark = Loc.T("wm_pass") };
+
+            var formGrid = new Avalonia.Controls.Grid
+            {
+                ColumnDefinitions = new Avalonia.Controls.ColumnDefinitions("Auto,12,*"),
+                RowDefinitions = new Avalonia.Controls.RowDefinitions("Auto,10,Auto,10,Auto")
+            };
+            void AddField(int row, string caption, Avalonia.Controls.Control ctrl)
+            {
+                var lbl = new Avalonia.Controls.TextBlock
+                {
+                    Text = caption,
+                    FontSize = 14,
+                    Foreground = Avalonia.Media.SolidColorBrush.Parse("#FF9DB7E0"),
+                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+                };
+                Avalonia.Controls.Grid.SetRow(lbl, row); Avalonia.Controls.Grid.SetColumn(lbl, 0);
+                Avalonia.Controls.Grid.SetRow(ctrl, row); Avalonia.Controls.Grid.SetColumn(ctrl, 2);
+                formGrid.Children.Add(lbl); formGrid.Children.Add(ctrl);
+            }
+            AddField(0, Loc.T("lbl_ip"), ipBox);
+            AddField(2, Loc.T("lbl_user"), userBox);
+            AddField(4, "Passwort:", passBox);
+
+            var statusLbl = new Avalonia.Controls.TextBlock
+            {
+                Text = Loc.T("lbl_ready"),
+                FontSize = 13,
+                Foreground = Avalonia.Media.SolidColorBrush.Parse("#FF9DB7E0"),
+                TextWrapping = Avalonia.Media.TextWrapping.Wrap
+            };
+            var statusBorder = new Avalonia.Controls.Border
+            {
+                Background = Avalonia.Media.SolidColorBrush.Parse("#FF0F172A"),
+                BorderBrush = Avalonia.Media.SolidColorBrush.Parse("#FF334155"),
+                BorderThickness = new Avalonia.Thickness(1),
+                CornerRadius = new Avalonia.CornerRadius(6),
+                Padding = new Avalonia.Thickness(12, 8),
+                Child = statusLbl
+            };
+
+            var missingBtn = new Avalonia.Controls.Button { Content = Loc.T("btn_show_missing"), IsVisible = false, Padding = new Avalonia.Thickness(12, 6) };
+            missingBtn.Click += (_, _) =>
+            {
+                if (!string.IsNullOrEmpty(_vm.LastMissingSatReportPath) && System.IO.File.Exists(_vm.LastMissingSatReportPath))
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("notepad.exe", $"\"{_vm.LastMissingSatReportPath}\"") { UseShellExecute = true });
+            };
+            var closeBtn = new Avalonia.Controls.Button { Content = Loc.T("btn_close"), Padding = new Avalonia.Thickness(12, 6) };
+            closeBtn.Click += (_, _) => dlg.Close();
+            var btn = new Avalonia.Controls.Button { Content = Loc.T("btn_import"), Padding = new Avalonia.Thickness(16, 6) };
+            btn.Click += async (_, _) =>
+            {
+                btn.IsEnabled = false; closeBtn.IsEnabled = false; missingBtn.IsVisible = false;
+                try
+                {
+                    statusLbl.Text = await _vm.ImportOpenAtvBouquetsAsync(
+                        ipBox.Text ?? "", userBox.Text ?? "root", passBox.Text ?? "",
+                        msg => Dispatcher.UIThread.Post(() => statusLbl.Text = msg));
+                    missingBtn.IsVisible = _vm.LastMissingSatCount > 0;
+                }
+                catch (Exception ex) { statusLbl.Text = "Fehler: " + ex.Message; }
+                finally { btn.IsEnabled = true; closeBtn.IsEnabled = true; }
+            };
+            var btnRow = new Avalonia.Controls.StackPanel
+            {
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                Spacing = 8,
+                Children = { missingBtn, closeBtn, btn }
+            };
+            var body = new Avalonia.Controls.StackPanel
+            {
+                Margin = new Avalonia.Thickness(18, 16, 18, 18),
+                Spacing = 14,
+                Children = { formGrid, btnRow, statusBorder }
+            };
+            DialogChrome.Apply(dlg, Loc.T("dlg_sat_title"), body);
+            _vm.ModalDialogOpen = true; _overlay?.Hide();
+            var tcs = new TaskCompletionSource();
+            dlg.Closed += (_, _) => { _vm.ModalDialogOpen = false; this.Activate(); if (_overlay != null) { _overlay.Show(this); SyncOverlay(force: true); _overlay.Activate(); } _vm.ReopenMainMenu(); tcs.TrySetResult(); };
+            dlg.Show();
+            await tcs.Task;
+        };
+        _vm.MergeModalWorkRequested += async work =>
+        {
+            _vm.ModalDialogOpen = true;
+            _overlay?.Hide();
+            var dlg = new Window
+            {
+                Title = _vm.MergeProgressTitle,
+                Width = 560,
+                SizeToContent = SizeToContent.Height,
+                CanResize = false,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Background = Avalonia.Media.SolidColorBrush.Parse("#FF162036"),
+                Foreground = Avalonia.Media.Brushes.White
+            };
+            var lbl = new TextBlock
+            {
+                Text = _vm.MergeProgressText,
+                FontSize = 14,
+                Foreground = Avalonia.Media.SolidColorBrush.Parse("#FFC8D4EA"),
+                TextWrapping = Avalonia.Media.TextWrapping.Wrap
+            };
+            var bar = new ProgressBar
+            {
+                Minimum = 0,
+                Maximum = Math.Max(1, _vm.MergeProgressMax),
+                Value = _vm.MergeProgressValue,
+                Height = 12,
+                Foreground = Avalonia.Media.SolidColorBrush.Parse("#FF3B82F6"),
+                Background = Avalonia.Media.SolidColorBrush.Parse("#30FFFFFF")
+            };
+            void OnProp(object? s, System.ComponentModel.PropertyChangedEventArgs pe)
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (pe.PropertyName == nameof(MainViewModel.MergeProgressText)) lbl.Text = _vm.MergeProgressText;
+                    else if (pe.PropertyName == nameof(MainViewModel.MergeProgressMax)) bar.Maximum = Math.Max(1, _vm.MergeProgressMax);
+                    else if (pe.PropertyName == nameof(MainViewModel.MergeProgressValue)) bar.Value = _vm.MergeProgressValue;
+                });
+            }
+            _vm.PropertyChanged += OnProp;
+            dlg.Opened += async (_, _) =>
+            {
+                try { await work(); }
+                finally { Dispatcher.UIThread.Post(() => { try { dlg.Close(); } catch { } }); }
+            };
+            try
+            {
+                DialogChrome.Apply(dlg, _vm.MergeProgressTitle, new StackPanel
+                {
+                    Margin = new Avalonia.Thickness(20),
+                    Spacing = 14,
+                    Children = { lbl, bar }
+                }, showClose: _vm.MergeCanCancel);
+                await dlg.ShowDialog(this);
+            }
+            finally
+            {
+                _vm.MergeProgressVisible = false;
+                _vm.PropertyChanged -= OnProp;
+                _vm.ModalDialogOpen = false;
+                this.Activate();
+                if (_overlay != null)
+                {
+                    _overlay.Show(this);
+                    SyncOverlay(force: true);
+                    _overlay.Activate();
+                }
+            }
+        };
+        _vm.CentralPlaylistRequested += async () => { _vm.ModalDialogOpen = true; _overlay?.Hide(); try { var p = await AvaloniaFilePicker.PickFilePathAsync(this, Loc.T("dlg_central_m3u"), File.Exists(AppPaths.PlaylistFile) ? AppPaths.PlaylistFile : AppPaths.DataDirectory, "*.m3u", "*.m3u8"); if (!string.IsNullOrEmpty(p) && Playlist.Parse(File.ReadAllText(p)).Count > 0) { Directory.CreateDirectory(AppPaths.DataDirectory); File.Copy(p, AppPaths.PlaylistFile, true); await _vm.ReloadChannelListsAsync(); } } finally { _vm.ModalDialogOpen = false; Activate(); if (_overlay != null) { _overlay.Show(this); SyncOverlay(true); _overlay.Activate(); } _vm.ReopenMainMenu(); } };
+        _vm.AddLanguageRequested += async () => { _vm.ModalDialogOpen = true; _overlay?.Hide(); try { var lang = await LanguageAddDialog.ShowAsync(this); if (lang != null) { _vm.Settings.Language = lang.Iso2; _vm.Settings.Save(); Loc.SetLanguage(lang.Iso2); } } finally { _vm.ModalDialogOpen = false; Activate(); if (_overlay != null) { _overlay.Show(this); SyncOverlay(true); _overlay.Activate(); } _vm.ReopenMainMenu(); } };
+        _vm.PortalManagerRequested += async () => { _vm.ModalDialogOpen = true; _overlay?.Hide(); try { await PortalManagerDialog.ShowAsync(this, _vm); } finally { _vm.ModalDialogOpen = false; this.Activate(); if (_overlay != null) { _overlay.Show(this); SyncOverlay(force: true); _overlay.Activate(); } _vm.ReopenMainMenu(); } };
+        _vm.ConnectionDialogRequested += async settings =>
+        {
+            // Overlay ausblenden, sonst könnte es den modalen Dialog verdecken
+            _overlay?.Hide();
+            var dialog = new ConnectionDialog(settings);
+            var result = await dialog.ShowDialog<ConnectionSettings?>(this);
+            if (_overlay != null)
+            {
+                _overlay.Show(this);
+                SyncOverlay(force: true);
+                _overlay.Topmost = true;
+                _overlay.Topmost = false;
+                _overlay.Activate();
+            }
+            if (result != null) { await Task.Delay(80); await _vm.ApplySettingsAsync(result); }
+        };
+
+        AddHandler(KeyDownEvent, OnKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel | Avalonia.Interactivity.RoutingStrategies.Bubble);
+        // Klicks, die im Hauptfenster statt im Overlay ankommen (z. B. Debian/X11, wenn das Overlay keine
+        // Mauseingaben bekommt): dieselben Aktionen wie im Overlay – Klick = Kanalliste, Doppelklick = Vollbild,
+        // Rechtsklick = Info/EPG, Mittelklick = Menü (jeweils im TV-Bild)
+        PointerPressed += (_, e) =>
+        {
+            if (_vm.ModalDialogOpen || e.Source is TextBox) return;
+            _vm.NotifyMouseActivity();
+            var kind = e.GetCurrentPoint(this).Properties.PointerUpdateKind;
+
+            if (kind == PointerUpdateKind.MiddleButtonPressed) _vm.ToggleMenu();
+            else if (kind == PointerUpdateKind.LeftButtonPressed) _overlay?.BackgroundLeftClick(e.ClickCount);
+            else if (kind == PointerUpdateKind.RightButtonPressed) _overlay?.RightClick();
+            else return;
+
+            e.Handled = true;
+        };
+        PointerMoved += (_, _) => _vm.NotifyMouseActivity();
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == WindowStateProperty)
+            {
+                bool expanded = WindowState is WindowState.FullScreen or WindowState.Maximized;
+                _overlay?.SetFullscreen(expanded);
+                SyncOverlay(force: true);
+                _overlay?.InvalidateVisual();
+                Dispatcher.UIThread.Post(() =>
+                {
+                    bool nowExpanded = WindowState is WindowState.FullScreen or WindowState.Maximized;
+                    _overlay?.SetFullscreen(nowExpanded);
+                    SyncOverlay(force: true);
+                    _overlay?.InvalidateVisual();
+                }, DispatcherPriority.Render);
+            }
+        };
+        PointerWheelChanged += (_, e) =>
+        {
+            _vm.WheelVolume(e.Delta.Y);   // Ereignisse im Hauptfenster liegen außerhalb der Oberfläche
+            e.Handled = true;
+        };
+        PositionChanged += (_, _) => SyncOverlay();
+        Activated += (_, _) => SyncOverlay();
+        RootGrid.LayoutUpdated += (_, _) => SyncOverlay();
+
+        Opened += async (_, _) =>
+        {
+            AttachVideo();
+            ShowOverlay();
+            Focus();
+            await _vm.StartAsync();
+        };
+        Closed += (_, _) => _vm.Dispose();
+    }
+
+    /// <summary>Legt den VideoView an; bei einem Fehler läuft die App ohne Videobild weiter (error.log).</summary>
+    void AttachVideo()
+    {
+        // libmpv: eigenes OpenGL-Control (kein natives Fenster)
+        if (_vm.Video is MpvPlayer mpv)
+        {
+            Control? mpvView = null;
+            try
+            {
+                mpvView = new MpvVideoView(mpv);
+                RootGrid.Children.Insert(1, mpvView);
+            }
+            catch (Exception ex)
+            {
+                AppLog.Write(ex);
+                try { if (mpvView != null) RootGrid.Children.Remove(mpvView); }
+                catch (Exception ex2) { AppLog.Write(ex2); }
+                _vm.DisableVideo($"{ex.GetBaseException().Message} ({Loc.T("see_log", AppLog.FilePath)})");
+            }
+            return;
+        }
+
+        var player = _vm.MediaPlayer;
+        if (player == null) return;          // Video-Player nicht verfügbar
+
+        VideoView? view = null;
+        try
+        {
+            view = new VideoView { MediaPlayer = player };
+            RootGrid.Children.Insert(1, view);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write(ex);
+            try { if (view != null) RootGrid.Children.Remove(view); }
+            catch (Exception ex2) { AppLog.Write(ex2); }
+            _vm.DisableVideo($"{ex.GetBaseException().Message} ({Loc.T("see_log", AppLog.FilePath)})");
+        }
+    }
+
+    void ShowOverlay()
+    {
+        _overlay = new OverlayWindow(_vm);
+        _overlay.AddHandler(KeyDownEvent, OnKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel | Avalonia.Interactivity.RoutingStrategies.Bubble);
+        _overlay.ToggleFullscreenRequested += ToggleFullscreen;
+        _overlay.Opened += (_, _) => SyncOverlay(force: true);   // erst jetzt ist das Fenster beim Fenstermanager angemeldet
+
+        _syncTimer.Tick += (_, _) =>
+        {
+            SyncOverlay();
+            if (!OperatingSystem.IsLinux() && ++_syncTicks >= 20) _syncTimer.Stop();   // Windows: ca. 5 s; Linux: dauerhaft
+        };
+
+        SyncOverlay(force: true);
+        _overlay.Show(this);
+        SyncOverlay(force: true);
+        _overlay.SetFullscreen(WindowState == WindowState.FullScreen);
+
+        _syncTicks = 0;
+        _syncTimer.Start();
+    }
+
+    /// <summary>Hält das Overlay-Fenster deckungsgleich über dem Videobereich.</summary>
+    void SyncOverlay(bool force = false)
+    {
+        if (_overlay == null) return;
+
+        var size = RootGrid.Bounds.Size;
+        if (size.Width < 1 || size.Height < 1) return;
+
+        // Unter X11 (Cinnamon/Muffin) ist die von Avalonia gemeldete Fensterposition bis zum ersten Verschieben
+        // oft veraltet -> echte Position direkt vom X-Server lesen
+        PixelPoint origin;
+        if (!TryGetX11Origin(out origin))
+            origin = RootGrid.PointToScreen(new Point(0, 0));
+
+        // Mit dem tatsächlichen Zustand des Overlays vergleichen, nicht mit dem zuletzt gesetzten Wert:
+        // ein vom Fenstermanager ignorierter Wert würde sonst nie erneut gesetzt.
+        var pos = _overlay.Position;
+        if (force || Math.Abs(pos.X - origin.X) > 1 || Math.Abs(pos.Y - origin.Y) > 1)
+            _overlay.Position = origin;
+
+        var client = _overlay.ClientSize;
+        if (force || Math.Abs(client.Width - size.Width) > 1 || Math.Abs(client.Height - size.Height) > 1)
+        {
+            _overlay.Width = size.Width;
+            _overlay.Height = size.Height;
+        }
+    }
+
+    bool TryGetX11Origin(out PixelPoint origin)
+    {
+        origin = default;
+        if (!OperatingSystem.IsLinux()) return false;
+
+        var handle = TryGetPlatformHandle();
+        return handle != null && handle.HandleDescriptor == "XID"
+            && X11Native.TryGetClientOrigin(handle.Handle, out origin);
+    }
+
+    void ToggleFullscreen() =>
+        WindowState = WindowState == WindowState.FullScreen ? WindowState.Normal : WindowState.FullScreen;
+
+    void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F12)
+        {
+SnapshotHelper.SaveSnapshot(RootGrid, _overlay is { IsVisible: true, Content: Visual v } ? v : null);
+            e.Handled = true;
+            return;
+        }
+        if (_vm.ModalDialogOpen || e.Source is TextBox) return;
+        if (e.Key == Key.F11)
+            ToggleFullscreen();
+        else
+            _vm.OnKey(e.Key);
+        e.Handled = true;
+    }
+}

@@ -1,0 +1,258 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:StalkerUI"
+             x:Class="StalkerUI.OverlayView"
+             Background="#01000000"
+             FontFamily="Segoe UI, DejaVu Sans, Arial" FontSize="18">
+  <UserControl.Resources>
+    <StreamGeometry x:Key="IconSpkBody">M3,9 H7 L12,4.5 V19.5 L7,15 H3 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconWave1">M15.5,9.5 C17,11 17,13 15.5,14.5</StreamGeometry>
+    <StreamGeometry x:Key="IconWave2">M18,7 C21,10 21,14 18,17</StreamGeometry>
+    <StreamGeometry x:Key="IconX">M15,9.5 L21,14.5 M21,9.5 L15,14.5</StreamGeometry>
+    <DataTemplate x:Key="RowTemplate">
+      <Border Classes="row" Classes.selected="{Binding IsSelected}" Classes.hovered="{Binding IsHovered}">
+        <Grid ColumnDefinitions="34,*,Auto" RowDefinitions="Auto,6">
+          <TextBlock Text="{Binding Left}" Foreground="#FF9DB7E0" FontWeight="SemiBold"/>
+          <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Grid.Column="2" Text="{Binding Right}" MaxWidth="320" TextTrimming="CharacterEllipsis" Foreground="#FFC8D4EA" HorizontalAlignment="Right"/>
+          <ProgressBar Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding Progress}" Maximum="100" Height="4" MinHeight="4" Margin="0,2,0,0" VerticalAlignment="Center" Foreground="#FFB9D4F7" Background="#40FFFFFF" IsVisible="{Binding ShowProgress}"/>
+        </Grid>
+      </Border>
+    </DataTemplate>
+    <DataTemplate x:Key="CompactRowTemplate">
+      <Border Classes="row" Classes.selected="{Binding IsSelected}" Classes.hovered="{Binding IsHovered}" Classes.grabbed="{Binding IsGrabbed}" MinHeight="30" Padding="10,2,6,2">
+        <Grid ColumnDefinitions="64,*,Auto,Auto" RowDefinitions="Auto,5">
+          <TextBlock Grid.Column="0" Text="{Binding Left}" FontSize="15" Foreground="#FF9DB7E0" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Path IsVisible="{Binding IsPlaying}" Data="M 0,0 L 7,4.5 L 0,9 Z" Fill="White" Width="7" Height="9" Stretch="Uniform" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding Title}" FontSize="15" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+          </StackPanel>
+          <TextBlock Grid.Column="2" Text="{Binding Right}" FontSize="14" MaxWidth="215" TextTrimming="CharacterEllipsis" Foreground="#FFC8D4EA" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+          <Button Grid.Column="3" IsVisible="{Binding ShowStar}" IsEnabled="{Binding NormalListActionsEnabled}" Click="OnToggleFavorite" Focusable="False" IsTabStop="False" Width="26" Height="24" Padding="4,0,0,0" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" VerticalAlignment="Center" Cursor="Hand">
+            <Canvas Width="16" Height="16"><Path Fill="{Binding StarBrush}" Data="M 8,0.5 L 10.2,5.4 L 15.6,6.0 L 11.5,9.6 L 12.7,15.0 L 8,12.1 L 3.3,15.0 L 4.5,9.6 L 0.4,6.0 L 5.8,5.4 Z"/></Canvas>
+          </Button>
+          <ProgressBar Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding Progress}" Maximum="100" Height="3" MinHeight="3" Margin="0,2,0,0" VerticalAlignment="Center" Foreground="#FFB9D4F7" Background="#40FFFFFF" IsVisible="{Binding ShowProgress}"/>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+  <Grid>    <TextBlock Classes="status" Classes.ok="{Binding Connected}" Text="{Binding StatusText}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="20,12,0,0" FontSize="13"/>
+    <Border Classes="clock" Background="#01000000" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,12,0" Padding="8,4" MinWidth="92">
+      <TextBlock Classes="status" Classes.ok="{Binding Connected}" Text="{Binding ClockSeconds}" FontSize="13" HorizontalAlignment="Right" IsVisible="{Binding ClockVisible}"/>
+    </Border>
+    <StackPanel IsVisible="{Binding HintVisible}" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0">
+      <TextBlock Classes="status" Classes.ok="{Binding Connected}" Text="{Binding TopChannelText}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="680"/>
+      <TextBlock Classes="status" Classes.ok="{Binding Connected}" Text="{Binding NowTitle}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="680"/>
+      <TextBlock Classes="status" Classes.ok="{Binding Connected}" Text="{Binding TopRemainingText}" IsVisible="{Binding TopRemainingVisible}" FontSize="18" HorizontalAlignment="Center"/>
+      <TextBlock Classes="status" Classes.ok="{Binding Connected}" Text="{Binding TopActionHint}" IsVisible="{Binding TopActionVisible}" FontSize="15" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="680" Margin="0,2,0,0"/>
+    </StackPanel>
+    <WrapPanel IsVisible="{Binding HintVisible}" VerticalAlignment="Bottom" HorizontalAlignment="Center" MaxWidth="1100" Margin="0,0,0,14" Opacity="0.85">
+      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Up" Click="OnKeyButton" Content="{local:T hint_chan_up}"/>
+      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Down" Click="OnKeyButton" Content="{local:T hint_chan_down}"/>
+      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Left" Click="OnKeyButton" ToolTip.Tip="{local:T tip_vol_down}"><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Text="←" Foreground="White"/><Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="{StaticResource IconSpkBody}" Fill="White"/><Path Data="{StaticResource IconWave1}" Stroke="White" StrokeThickness="2" StrokeLineCap="Round"/></Canvas></Viewbox></StackPanel></Button>
+      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Right" Click="OnKeyButton" ToolTip.Tip="{local:T tip_vol_up}"><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Text="→" Foreground="White"/><Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="{StaticResource IconSpkBody}" Fill="White"/><Path Data="{StaticResource IconWave1}" Stroke="White" StrokeThickness="2" StrokeLineCap="Round"/><Path Data="{StaticResource IconWave2}" Stroke="White" StrokeThickness="2" StrokeLineCap="Round"/></Canvas></Viewbox></StackPanel></Button>
+      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Space" Click="OnKeyButton" ToolTip.Tip="{local:T tip_mute}"><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Text="Space" Foreground="White"/><Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="{StaticResource IconSpkBody}" Fill="White"/><Path Data="{StaticResource IconX}" Stroke="White" StrokeThickness="2" StrokeLineCap="Round"/></Canvas></Viewbox></StackPanel></Button>
+      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Enter" Click="OnKeyButton" Content="{local:T hint_chanlist}"/>
+      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="E" Click="OnKeyButton" Content="E EPG"/>
+      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="I" Click="OnKeyButton" Content="I Info"/>
+      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="pad" Click="OnKeyButton" Content="{local:T hint_digits}"/>
+      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="M" Click="OnKeyButton" Content="{local:T hint_menu}"/>
+      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="F11" Click="OnKeyButton" Content="{local:T hint_fullscreen}"/>
+      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Escape" Click="OnKeyButton" Content="{local:T hint_quit}"/>
+    </WrapPanel>
+    <Border Classes="panel" Background="{Binding PanelBrush}" IsVisible="{Binding NumberPadVisible}" HorizontalAlignment="Center" VerticalAlignment="Center" Width="300" Padding="16">
+      <StackPanel Spacing="12">
+        <Border Background="#99000000" CornerRadius="8" Padding="12,6" MinHeight="66"><TextBlock Text="{Binding NumberBuffer}" FontSize="44" FontWeight="Bold" Foreground="#FF7FB0F0" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <UniformGrid Columns="3">
+          <Button Classes="pad" Focusable="False" IsTabStop="False" Content="1" Tag="1" Click="OnPadButton"/><Button Classes="pad" Focusable="False" IsTabStop="False" Content="2" Tag="2" Click="OnPadButton"/><Button Classes="pad" Focusable="False" IsTabStop="False" Content="3" Tag="3" Click="OnPadButton"/>
+          <Button Classes="pad" Focusable="False" IsTabStop="False" Content="4" Tag="4" Click="OnPadButton"/><Button Classes="pad" Focusable="False" IsTabStop="False" Content="5" Tag="5" Click="OnPadButton"/><Button Classes="pad" Focusable="False" IsTabStop="False" Content="6" Tag="6" Click="OnPadButton"/>
+          <Button Classes="pad" Focusable="False" IsTabStop="False" Content="7" Tag="7" Click="OnPadButton"/><Button Classes="pad" Focusable="False" IsTabStop="False" Content="8" Tag="8" Click="OnPadButton"/><Button Classes="pad" Focusable="False" IsTabStop="False" Content="9" Tag="9" Click="OnPadButton"/>
+          <Button Classes="pad" Focusable="False" IsTabStop="False" Content="{local:T btn_cancel}" FontSize="14" Foreground="#FFE57373" Tag="cancel" Click="OnPadButton"/><Button Classes="pad" Focusable="False" IsTabStop="False" Content="0" Tag="0" Click="OnPadButton"/><Button Classes="pad" Focusable="False" IsTabStop="False" Content="OK" FontWeight="Bold" Foreground="#FF9BE59B" Tag="ok" Click="OnPadButton"/>
+        </UniformGrid>
+      </StackPanel>
+    </Border>
+    <Border IsVisible="{Binding VolumeVisible}" Classes="panel" Background="{Binding PanelBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,40,50,0" Padding="20,12" Width="300">
+      <StackPanel Spacing="8"><TextBlock Text="{Binding VolumeText}" FontSize="16"/><ProgressBar Value="{Binding Volume}" Maximum="100" Height="10" MinHeight="10"/></StackPanel>
+    </Border>
+    <Border IsVisible="{Binding MessageVisible}" Classes="panel" Background="{Binding PanelBrush}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0" Padding="28,14">
+      <TextBlock Text="{Binding MessageText}" FontSize="18"/>
+    </Border>    <StackPanel VerticalAlignment="Bottom" Margin="70,0,70,50" Spacing="8">
+      <Border Classes="panel infoepg" Background="{Binding PanelBrush}" IsVisible="{Binding InfoLongVisible}" PointerEntered="OnInfoEpgEntered" PointerExited="OnInfoEpgExited" HorizontalAlignment="Right" Width="480" Height="460">
+        <Grid Margin="16,12,10,10" RowDefinitions="Auto,Auto,*" RowSpacing="6">
+          <TextBlock Text="{Binding InfoLongTitle}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Grid.Row="1" Text="{Binding InfoLongTimes}" FontSize="14" Foreground="#FF9DB7E0"/>
+          <ScrollViewer x:Name="InfoScroll" Classes="longepg" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,0">
+            <TextBlock Text="{Binding InfoLongText}" FontSize="15" Foreground="#FFC8D4EA" TextWrapping="Wrap" Margin="0,0,10,0"/>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+      <Border IsVisible="{Binding InfoBarVisible}" Classes="panel infobar" Background="{Binding PanelBrush}">
+        <StackPanel>
+          <Border Classes="header" Background="{Binding HeaderBrush}">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+              <TextBlock Text="{Binding ChannelNumberText}" FontSize="30" FontWeight="Bold" Foreground="#FF7FB0F0" VerticalAlignment="Center" Margin="0,0,20,0"/>
+              <TextBlock Grid.Column="1" Text="{Binding CurrentName}" FontSize="30" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,16,0"/>
+              <TextBlock Grid.Column="2" Text="{Binding PortalText}" FontSize="14" Foreground="#FF9DB7E0" VerticalAlignment="Center" Margin="0,0,24,0"/>
+              <StackPanel Grid.Column="3" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="-2">
+                <TextBlock Text="{Binding Clock}" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                <TextBlock Text="{Binding DateText}" FontSize="12" Foreground="#FF9DB7E0" HorizontalAlignment="Right"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Grid Margin="20,12,20,14" RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="145,*,Auto" RowSpacing="6">
+            <TextBlock Grid.Row="0" Text="{Binding NowTimes}" FontSize="19" LineHeight="24" Foreground="#FF9DB7E0" VerticalAlignment="Center"/>
+            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding NowTitle}" FontSize="19" LineHeight="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,14,0"/>
+            <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding RemainingText}" FontSize="19" LineHeight="24" Foreground="#FF9DB7E0" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+            <ProgressBar Grid.Row="1" Grid.ColumnSpan="3" Value="{Binding Progress}" Maximum="100" Margin="0,3"/>
+            <TextBlock Grid.Row="2" Text="{Binding NextTimes}" FontSize="19" LineHeight="24" Foreground="#FF9DB7E0" VerticalAlignment="Center"/>
+            <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding NextTitle}" FontSize="19" LineHeight="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <Grid Grid.Row="3" Grid.ColumnSpan="3" ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+              <TextBlock Text="{Binding InfoLineText}" FontSize="13" Foreground="#FF9DB7E0" Margin="0,0,12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              <Border Grid.Column="1" Classes="chip" IsVisible="{Binding QualityVisible}"><TextBlock Text="{Binding QualityText}" FontSize="12"/></Border>
+            </Grid>
+          </Grid>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+
+    <Grid x:Name="ChannelListGrid" ColumnDefinitions="*,12,480" IsVisible="{Binding ChannelListVisible}" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="{Binding ListMargin}">
+      <Border Grid.Column="0" Classes="panel" Background="{Binding PanelBrush}" MinWidth="520" Height="{Binding ListHeight}">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <Border Classes="header listheader" Background="{Binding HeaderBrush}" MinHeight="54" Padding="16,8" ToolTip.Tip="{local:T tip_bouquets}">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <StackPanel Classes="navbar" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Classes="nav" Focusable="False" IsTabStop="False" Width="46" Height="40" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Tag="Escape" IsEnabled="{Binding NormalListActionsEnabled}" Click="OnKeyButton" ToolTip.Tip="{local:T hint_back}"><Path Data="M20,11H7.83L13.42,5.41L12,4L4,12L12,20L13.41,18.59L7.83,13H20V11Z" Fill="White" Width="18" Height="18" Stretch="Uniform"/></Button>
+                <Button Classes="nav" Focusable="False" IsTabStop="False" Width="44" Height="38" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" IsEnabled="{Binding NormalListActionsEnabled}" Click="OnPrevBouquet"><Path Data="M15,6 L8,12 L15,18 Z" Fill="White" Width="12" Height="14" Stretch="Uniform"/></Button>
+                <Button Classes="nav" Focusable="False" IsTabStop="False" Width="44" Height="38" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Tag="Up" Click="OnKeyButton" ToolTip.Tip="{local:T tip_up}" Content="▲"/>
+                <Button Classes="nav" Focusable="False" IsTabStop="False" Width="44" Height="38" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Tag="PageUp" Click="OnKeyButton" ToolTip.Tip="{local:T tip_pgup}"><StackPanel Spacing="-5"><TextBlock Text="▲" FontSize="11" HorizontalAlignment="Center"/><TextBlock Text="▲" FontSize="11" HorizontalAlignment="Center"/></StackPanel></Button>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="{Binding BouquetName}" FontSize="22" FontWeight="SemiBold" Foreground="#FF7FB0F0" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+              <StackPanel Classes="navbar" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Classes="nav" Focusable="False" IsTabStop="False" Width="44" Height="38" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Tag="PageDown" Click="OnKeyButton" ToolTip.Tip="{local:T tip_pgdn}"><StackPanel Spacing="-5"><TextBlock Text="▼" FontSize="11" HorizontalAlignment="Center"/><TextBlock Text="▼" FontSize="11" HorizontalAlignment="Center"/></StackPanel></Button>
+                <Button Classes="nav" Focusable="False" IsTabStop="False" Width="44" Height="38" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Tag="Down" Click="OnKeyButton" ToolTip.Tip="{local:T tip_down}" Content="▼"/>
+                <Button Classes="nav" Focusable="False" IsTabStop="False" Width="44" Height="38" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" IsEnabled="{Binding NormalListActionsEnabled}" Click="OnNextBouquet"><Path Data="M9,6 L16,12 L9,18 Z" Fill="White" Width="12" Height="14" Stretch="Uniform"/></Button>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+            <ItemsControl ItemsSource="{Binding ChannelPager.Visible}" ItemTemplate="{StaticResource CompactRowTemplate}" Margin="8,6,0,6"/>
+            <ScrollBar Grid.Column="1" Orientation="Vertical" Margin="0,6,4,6" Maximum="{Binding ChannelPager.ScrollMax}" ViewportSize="{Binding ChannelPager.ScrollViewport}" Value="{Binding ChannelPager.ScrollValue, Mode=TwoWay}" IsVisible="{Binding ChannelPager.ScrollVisible}"/>
+          </Grid>
+          <Border Grid.Row="2" Classes="footer" Background="{Binding HeaderBrush}" Padding="10,6">
+            <Grid ColumnDefinitions="*,Auto">
+              <WrapPanel Grid.Column="0" VerticalAlignment="Center">
+                <Button Classes="colorkey" Focusable="False" IsTabStop="False" Tag="1" IsEnabled="{Binding NormalListActionsEnabled}" Click="OnColorKey"><StackPanel Orientation="Horizontal"><Ellipse Classes="key" Fill="#FFE53935"/><TextBlock Text="{Binding F1Text}" FontSize="14"/></StackPanel></Button>
+                <Button Classes="colorkey" Focusable="False" IsTabStop="False" Tag="2" IsEnabled="{Binding NormalListActionsEnabled}" Click="OnColorKey"><StackPanel Orientation="Horizontal"><Ellipse Classes="key" Fill="#FF43A047"/><TextBlock Text="{local:T list_f2}" FontSize="14"/></StackPanel></Button>
+                <Button Classes="colorkey" Focusable="False" IsTabStop="False" Tag="3" IsEnabled="{Binding NormalListActionsEnabled}" Click="OnColorKey"><StackPanel Orientation="Horizontal"><Ellipse Classes="key" Fill="#FFFDD835"/><TextBlock Text="{local:T list_f3}" FontSize="14"/><TextBlock Text="{Binding SortText}" FontSize="14" Margin="4,0,0,0"/></StackPanel></Button>
+                <Button Classes="colorkey" Focusable="False" IsTabStop="False" Tag="4" IsEnabled="{Binding NormalListActionsEnabled}" Click="OnColorKey"><StackPanel Orientation="Horizontal"><Ellipse Classes="key" Fill="#FF1E88E5"/><TextBlock Text="F4 EPG" FontSize="14"/></StackPanel></Button>
+              </WrapPanel>
+              <Button Grid.Column="1" Classes="colorkey" Margin="0" VerticalAlignment="Center" Focusable="False" IsTabStop="False" IsVisible="{Binding IsFavoritesBouquet}" IsEnabled="{Binding CanToggleFavMove}" Click="OnToggleFavMoveMode" ToolTip.Tip="{local:T fav_move_tip}"><TextBlock Text="⇅" FontSize="18" FontWeight="Bold"/></Button>
+            </Grid>
+          </Border>
+        </Grid>
+      </Border>      <Border Grid.Column="2" Classes="panel detailarea" Background="{Binding PanelBrush}" HorizontalAlignment="Stretch" Height="{Binding ListHeight}">
+        <Grid RowDefinitions="2*,*">
+          <Grid Margin="16,14,10,10" RowDefinitions="Auto,Auto,*" RowSpacing="6">
+            <TextBlock Text="{Binding DetailTitle}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Grid.Row="1" Text="{Binding DetailTimes}" FontSize="14" Foreground="#FF9DB7E0"/>
+            <ScrollViewer x:Name="DetailScroll" Classes="longepg" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,0">
+              <TextBlock Text="{Binding DetailText}" FontSize="15" Foreground="#FFC8D4EA" TextWrapping="Wrap" Margin="0,0,10,0"/>
+            </ScrollViewer>
+          </Grid>
+          <Border Grid.Row="1" Classes="eventspane" Background="Transparent" BorderBrush="#33FFFFFF" BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+              <ItemsControl ItemsSource="{Binding EventPager.Visible}" ItemTemplate="{StaticResource CompactRowTemplate}" Margin="8,6,0,6"/>
+              <ScrollBar Grid.Column="1" Orientation="Vertical" Margin="0,6,4,6" Maximum="{Binding EventPager.ScrollMax}" ViewportSize="{Binding EventPager.ScrollViewport}" Value="{Binding EventPager.ScrollValue, Mode=TwoWay}" IsVisible="{Binding EventPager.ScrollVisible}"/>
+              <UniformGrid Grid.Column="2" Rows="4" Columns="1" Margin="4,6,8,6" Width="56">
+                <Button Classes="hint" Focusable="False" IsTabStop="False" Margin="0,2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Tag="EventPageUp" Click="OnEventNavButton" ToolTip.Tip="{local:T tip_pgup}"><StackPanel Spacing="-5"><TextBlock Text="▲" FontSize="12" HorizontalAlignment="Center"/><TextBlock Text="▲" FontSize="12" HorizontalAlignment="Center"/></StackPanel></Button>
+                <Button Classes="hint" Focusable="False" IsTabStop="False" Margin="0,2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="15" Tag="EventUp" Click="OnEventNavButton" ToolTip.Tip="{local:T tip_up}" Content="▲"/>
+                <Button Classes="hint" Focusable="False" IsTabStop="False" Margin="0,2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" FontSize="15" Tag="EventDown" Click="OnEventNavButton" ToolTip.Tip="{local:T tip_down}" Content="▼"/>
+                <Button Classes="hint" Focusable="False" IsTabStop="False" Margin="0,2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Tag="EventPageDown" Click="OnEventNavButton" ToolTip.Tip="{local:T tip_pgdn}"><StackPanel Spacing="-5"><TextBlock Text="▼" FontSize="12" HorizontalAlignment="Center"/><TextBlock Text="▼" FontSize="12" HorizontalAlignment="Center"/></StackPanel></Button>
+              </UniformGrid>
+            </Grid>
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>    <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding EpgVisible}" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <Border Classes="panel" Background="{Binding PanelBrush}" Width="{Binding EpgListWidth}" Height="{Binding ListHeight}">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <Border Classes="header" Background="{Binding HeaderBrush}" MinHeight="54" Padding="16,8">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <StackPanel Classes="navbar" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Classes="nav" Focusable="False" IsTabStop="False" Content="◀" Click="OnPrevEpgChannel"/>
+                <Button Classes="nav" Focusable="False" IsTabStop="False" Width="44" Height="38" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Tag="Up" Click="OnKeyButton" ToolTip.Tip="{local:T tip_up}" Content="▲"/>
+                <Button Classes="nav" Focusable="False" IsTabStop="False" Width="44" Height="38" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Tag="PageUp" Click="OnKeyButton" ToolTip.Tip="{local:T tip_pgup}"><StackPanel Spacing="-5"><TextBlock Text="▲" FontSize="11" HorizontalAlignment="Center"/><TextBlock Text="▲" FontSize="11" HorizontalAlignment="Center"/></StackPanel></Button>
+              </StackPanel>
+              <TextBlock Grid.Column="1" Text="{Binding EpgChannelName}" FontSize="22" FontWeight="SemiBold" Foreground="#FF7FB0F0" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="8,0"/>
+              <StackPanel Classes="navbar" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Classes="nav" Focusable="False" IsTabStop="False" Width="44" Height="38" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Tag="PageDown" Click="OnKeyButton" ToolTip.Tip="{local:T tip_pgdn}"><StackPanel Spacing="-5"><TextBlock Text="▼" FontSize="11" HorizontalAlignment="Center"/><TextBlock Text="▼" FontSize="11" HorizontalAlignment="Center"/></StackPanel></Button>
+                <Button Classes="nav" Focusable="False" IsTabStop="False" Width="44" Height="38" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Tag="Down" Click="OnKeyButton" ToolTip.Tip="{local:T tip_down}" Content="▼"/>
+                <Button Classes="nav" Focusable="False" IsTabStop="False" Content="▶" Click="OnNextEpgChannel"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+            <ItemsControl ItemsSource="{Binding EpgPager.Visible}" ItemTemplate="{StaticResource CompactRowTemplate}" Margin="8,6,0,6"/>
+            <ScrollBar Grid.Column="1" Orientation="Vertical" Margin="0,6,4,6" Maximum="{Binding EpgPager.ScrollMax}" ViewportSize="{Binding EpgPager.ScrollViewport}" Value="{Binding EpgPager.ScrollValue, Mode=TwoWay}" IsVisible="{Binding EpgPager.ScrollVisible}"/>
+          </Grid>
+          <Border Grid.Row="2" Classes="footer" Background="{Binding HeaderBrush}" Padding="12,8">
+            <WrapPanel VerticalAlignment="Center">
+              <Button Classes="colorkey" Focusable="False" IsTabStop="False" Tag="Left" Click="OnKeyButton"><TextBlock Text="{local:T epg_prev}" FontSize="14"/></Button>
+              <Button Classes="colorkey" Focusable="False" IsTabStop="False" Tag="Right" Click="OnKeyButton"><TextBlock Text="{local:T epg_next}" FontSize="14"/></Button>
+              <Button Classes="colorkey" Focusable="False" IsTabStop="False" Tag="PageUp" Click="OnKeyButton"><TextBlock Text="{local:T key_pgup}" FontSize="14"/></Button>
+              <Button Classes="colorkey" Focusable="False" IsTabStop="False" Tag="PageDown" Click="OnKeyButton"><TextBlock Text="{local:T key_pgdn}" FontSize="14"/></Button>
+              <Button Classes="colorkey" Focusable="False" IsTabStop="False" Tag="Escape" Click="OnKeyButton"><TextBlock Text="{local:T hint_back}" FontSize="14"/></Button>
+              <TextBlock Text="{local:T hint_select}" FontSize="13" Foreground="#FF9DB7E0" VerticalAlignment="Center"/>
+            </WrapPanel>
+          </Border>
+        </Grid>
+      </Border>
+      <Border Classes="panel" Background="{Binding PanelBrush}" Width="{Binding EpgDetailWidth}" Height="{Binding ListHeight}">
+        <Grid Margin="16,14,10,14" RowDefinitions="Auto,Auto,*" RowSpacing="6">
+          <TextBlock Text="{Binding EpgDetailTitle}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Grid.Row="1" Text="{Binding EpgDetailTimes}" FontSize="14" Foreground="#FF9DB7E0"/>
+          <ScrollViewer x:Name="EpgScroll" Classes="longepg" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,0">
+            <TextBlock Text="{Binding EpgDetailText}" FontSize="15" Foreground="#FFC8D4EA" TextWrapping="Wrap" Margin="0,0,10,0"/>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </StackPanel>
+
+    <Border IsVisible="{Binding MenuVisible}" Classes="panel" Background="{Binding PanelBrush}" Width="620" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0">
+      <StackPanel>
+        <Border Classes="header" Background="{Binding HeaderBrush}" MinHeight="54" Padding="16,8">
+          <Grid ColumnDefinitions="42,*,42">
+            <Button Grid.Column="0" Classes="nav" Focusable="False" IsTabStop="False" Width="44" Height="38" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Tag="Escape" Click="OnKeyButton" ToolTip.Tip="{local:T hint_back}"><Path Data="M20,11H7.83L13.42,5.41L12,4L4,12L12,20L13.41,18.59L7.83,13H20V11Z" Fill="White" Width="18" Height="18" Stretch="Uniform"/></Button>
+            <TextBlock Grid.Column="1" Text="{Binding MenuTitle}" FontSize="22" FontWeight="SemiBold" Foreground="#FF7FB0F0" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          </Grid>
+        </Border>
+        <Grid ColumnDefinitions="*,Auto">
+          <ItemsControl ItemsSource="{Binding MenuPager.Visible}" ItemTemplate="{StaticResource RowTemplate}" Margin="10,8,10,8"/>
+          <ScrollBar Grid.Column="1" Orientation="Vertical" Margin="0,6,4,6" Maximum="{Binding MenuPager.ScrollMax}" ViewportSize="{Binding MenuPager.ScrollViewport}" Value="{Binding MenuPager.ScrollValue, Mode=TwoWay}" IsVisible="{Binding MenuPager.ScrollVisible}"/>
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <Border IsVisible="{Binding EpgModalVisible}" Background="#B0050912" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+      <Border Classes="panel" Background="{Binding PanelBrush}" Width="520" Padding="24,20" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="14">
+          <TextBlock Text="{local:T epg_modal_title}" FontSize="22" FontWeight="SemiBold"/>
+          <TextBlock Text="{Binding EpgModalStatus}" FontSize="15" Foreground="#FFC8D4EA" TextWrapping="Wrap"/>
+          <ProgressBar Minimum="0" Maximum="100" Value="{Binding EpgModalProgress}" Height="12" CornerRadius="6" Foreground="#FF4EA1FF" Background="#FF1E2A40"/>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <Border IsVisible="{Binding MergeProgressVisible}" Background="#C0050912" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ZIndex="90">
+      <Border Classes="panel" Background="{Binding PanelBrush}" Width="560" Padding="24,20" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{Binding MergeProgressTitle}" FontSize="19" FontWeight="SemiBold" Foreground="White"/>
+          <TextBlock Text="{Binding MergeProgressText}" FontSize="14" Foreground="#FFC8D4EA" TextWrapping="Wrap"/>
+          <ProgressBar Minimum="0" Maximum="{Binding MergeProgressMax}" Value="{Binding MergeProgressValue}" Height="10" Foreground="#FF3B82F6" Background="#30FFFFFF"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</UserControl>

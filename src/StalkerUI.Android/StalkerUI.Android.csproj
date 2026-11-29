@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Voraussetzung: .NET-Workload "android" (dotnet workload install android) und Android SDK/JDK. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>StalkerUI.Android</AssemblyName>
+    <RootNamespace>StalkerUI.Android</RootNamespace>
+    <ApplicationId>de.stalkerui.app</ApplicationId>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <!-- Versionscode: bei jeder neuen Lieferung um 1 erhöhen (muss mit der zweiten Stelle von Version in Directory.Build.props übereinstimmen) -->
+    <ApplicationVersion>$(AndroidVersionCode)</ApplicationVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <!-- Geräte: arm64; x64 nur für den Emulator. LibVLC bringt je ABI ca. 30 MB mit – nicht benötigte entfernen. -->
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <!-- XA0141: Die nativen Bibliotheken von SkiaSharp 2.88 (über Avalonia) und LibVLC 3.6 sind nicht auf 16-KB-Seiten
+         ausgerichtet. Das betrifft nur Geräte mit 16-KB-Speicherseiten (einige neue Android-15/16-Geräte); auf den
+         üblichen Geräten läuft die App. Lösung: spätere Avalonia-/LibVLC-Versionen. -->
+    <NoWarn>$(NoWarn);XA0141</NoWarn>
+  </PropertyGroup>
+  <!-- APK nach jedem Build: wird signiert (Debug-Schlüssel, sofern kein eigener Keystore gesetzt ist) und nach
+       <Hauptordner>\bin\StalkerUI.apk kopiert. Die Assemblies sind in die APK eingebettet, sie läuft also eigenständig
+       (auch ohne Schnellbereitstellung). Abschalten: -p:BuildApk=false. -->
+  <PropertyGroup>
+    <BuildApk Condition="'$(BuildApk)' == ''">true</BuildApk>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+  </PropertyGroup>
+  <Target Name="BuildApkAfterBuild" AfterTargets="Build" DependsOnTargets="SignAndroidPackage"
+          Condition="'$(BuildApk)' == 'true' And '$(BuildingInsideVisualStudio)' != 'true' And '$(_IsPublishing)' != 'true'">
+    <ItemGroup>
+      <_StalkerApk Include="$(OutDir)*-Signed.apk" />
+    </ItemGroup>
+    <MakeDir Directories="$(MSBuildProjectDirectory)\..\..\bin" />
+    <Copy SourceFiles="@(_StalkerApk)" DestinationFiles="$(MSBuildProjectDirectory)\..\..\bin\StalkerUI.apk" Condition="'@(_StalkerApk)' != ''" />
+    <Message Importance="high" Text="APK: $([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\bin\StalkerUI.apk'))" Condition="'@(_StalkerApk)' != ''" />
+    <Warning Text="Keine signierte APK in $(OutDir) gefunden." Condition="'@(_StalkerApk)' == ''" />
+  </Target>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StalkerUI.Core\StalkerUI.Core.csproj" />
+    <PackageReference Include="Avalonia.Android" Version="11.3.6" />
+    <!-- Native LibVLC-Bibliotheken für Android (3.6.x passt zu LibVLCSharp 3.9.x) -->
+    <PackageReference Include="VideoLAN.LibVLC.Android" Version="3.6.*" />
+  </ItemGroup>
+</Project>

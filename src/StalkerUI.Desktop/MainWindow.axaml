@@ -1,0 +1,25 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="StalkerUI.MainWindow"
+        Title="StalkerUI"
+        Width="1280" Height="760" MinWidth="1120" MinHeight="720"
+        Background="Black" FontFamily="Segoe UI, DejaVu Sans, Arial" FontSize="18"
+        WindowStartupLocation="CenterScreen">
+
+
+  <Grid x:Name="RootGrid">
+    <!-- Simuliertes TV-Bild -->
+    <Border>
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+          <GradientStop Color="#FF1B2A4A" Offset="0"/>
+          <GradientStop Color="#FF05070D" Offset="1"/>
+        </LinearGradientBrush>
+      </Border.Background>
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Opacity="0.14">
+        <TextBlock Text="{Binding CurrentName}" FontSize="110" FontWeight="Bold" HorizontalAlignment="Center"/>
+        <TextBlock Text="{Binding BackdropHint}" FontSize="24" HorizontalAlignment="Center"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

@@ -1,0 +1,13 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build desktop",
+      "command": "dotnet",
+      "type": "process",
+      "args": [ "build", "${workspaceFolder}/src/StalkerUI.Desktop/StalkerUI.Desktop.csproj" ],
+      "problemMatcher": "$msCompile",
+      "group": { "kind": "build", "isDefault": true }
+    }
+  ]
+}
