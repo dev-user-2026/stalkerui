@@ -102,6 +102,8 @@ public sealed class StalkerClient : IDisposable
                 sw.Stop();
                 log?.Invoke($"[CONNECT {i + 1:D3}/{limit:D3}] {entry.Mac} | Dauer: {sw.Elapsed.TotalSeconds:F2}s | ABGELEHNT ({ex.GetBaseException().Message})");
                 last = ex;
+                if (ex is TimeoutException or HttpRequestException && ex is not StalkerAuthException)
+                    throw new InvalidOperationException(Loc.T("err_handshake") + $" ({ex.GetBaseException().Message})", ex);
             }
         }
         throw new InvalidOperationException(Loc.T("err_no_mac", tries, last?.GetBaseException().Message ?? "–"), last);
