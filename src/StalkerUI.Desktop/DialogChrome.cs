@@ -12,6 +12,7 @@ public static class DialogChrome
     {
         win.Title = title;
         win.SystemDecorations = SystemDecorations.None;
+        win.ShowInTaskbar = false;
         win.ExtendClientAreaToDecorationsHint = true;
 
         if (!double.IsNaN(win.Height) && win.Height > 0)

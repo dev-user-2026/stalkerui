@@ -114,7 +114,7 @@ public partial class MainWindow : Window
             _vm.ModalDialogOpen = true; _overlay?.Hide();
             var tcs = new TaskCompletionSource();
             dlg.Closed += (_, _) => { _vm.ModalDialogOpen = false; this.Activate(); if (_overlay != null) { _overlay.Show(this); SyncOverlay(force: true); _overlay.Activate(); } _vm.ReopenMainMenu(); tcs.TrySetResult(); };
-            dlg.Show();
+            dlg.Show(this);
             await tcs.Task;
         };
         _vm.MergeModalWorkRequested += async work =>
