@@ -20,8 +20,9 @@ public sealed class ProviderList
     public string Portal { get; init; } = "";
     public List<MacEntry> Macs { get; init; } = new();
 
-    static readonly Regex MacLine = new(@"^\s*(?:MAC\s*[:=]\s*)?([0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5})\s*(?:[,;\t |]\s*(.*))?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-    static readonly Regex UrlMatch = new(@"(https?://[^\s""'<>]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    static readonly Regex MacLine = new(@"^\s*(?:MAC\s*[:=]\s*)?(?<mac>[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5})\s*(?:[,;\t |]\s*(?<exp>.*))?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    static readonly Regex UrlMatch = new(@"(?<url>https?://[^\s""'<>]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    static readonly Regex HostMatch = new(@"\b(?<host>[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+(?::\d{2,5})?(?:/[^\s""'<>]*)?)\b", RegexOptions.CultureInvariant);
     static readonly string[] DateFormats =
     {
         "MMMM d, yyyy, h:mm tt", "MMMM d, yyyy, hh:mm tt", "MMMM d, yyyy h:mm tt", "MMMM d, yyyy",
@@ -48,10 +49,10 @@ public sealed class ProviderList
             var m = MacLine.Match(line);
             if (m.Success)
             {
-                var mac = m.Groups[1].Value.Replace('-', ':').ToUpperInvariant();
+                var mac = m.Groups["mac"].Value.Replace('-', ':').ToUpperInvariant();
                 if (!seen.Add(mac)) continue;
                 DateTime? expires = null;
-                var datePart = m.Groups[2].Success ? m.Groups[2].Value.Trim() : "";
+                var datePart = m.Groups["exp"].Success ? m.Groups["exp"].Value.Trim() : "";
                 if (datePart.Length > 0 && DateTime.TryParseExact(datePart, DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out var d))
                     expires = d;
                 macs.Add(new MacEntry(mac, expires));
@@ -60,12 +61,12 @@ public sealed class ProviderList
             {
                 var um = UrlMatch.Match(line);
                 if (um.Success)
-                    portal = um.Groups[1].Value.TrimEnd('/');
+                    portal = um.Groups["url"].Value.TrimEnd('/');
                 else
                 {
-                    var hm = Regex.Match(line, @"\b([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+(?::\d{2,5})?(?:/[^\s""'<>]*)?)\b");
+                    var hm = HostMatch.Match(line);
                     if (hm.Success)
-                        portal = "http://" + hm.Groups[1].Value.TrimEnd('/');
+                        portal = "http://" + hm.Groups["host"].Value.TrimEnd('/');
                 }
             }
         }

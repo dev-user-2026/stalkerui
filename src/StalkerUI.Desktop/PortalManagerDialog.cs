@@ -217,8 +217,12 @@ public static class PortalManagerDialog
         {
             try
             {
-                var pickedPath = await AvaloniaFilePicker.PickFilePathAsync(newBtn, "Portal-Datei laden", null, "*.txt");
+                var initDir = !string.IsNullOrWhiteSpace(vm.Settings.LastPortalDir) && Directory.Exists(vm.Settings.LastPortalDir) ? vm.Settings.LastPortalDir : null;
+                var pickedPath = await AvaloniaFilePicker.PickFilePathAsync(newBtn, "Portal-Datei laden", initDir, "*.txt");
                 if (string.IsNullOrEmpty(pickedPath)) return;
+                var dir = Path.GetDirectoryName(pickedPath);
+                if (!string.IsNullOrEmpty(dir) && vm.Settings.LastPortalDir != dir) { vm.Settings.LastPortalDir = dir; vm.Settings.Save(); }
+
                 var content = await File.ReadAllTextAsync(pickedPath, System.Text.Encoding.UTF8);
                 var parsed = ProviderList.Parse(content);
                 if (string.IsNullOrWhiteSpace(parsed.Portal)) { statusLbl.Text = "Keine Portal-URL in der Datei gefunden."; return; }
@@ -233,8 +237,9 @@ public static class PortalManagerDialog
                 macsBox.Text = string.Join(Environment.NewLine, macLines);
                 m3uBox.Text = ""; epgBox.Text = epgLine ?? "";
                 loadingFields = false;
-                statusLbl.Text = $"Datei \"{Path.GetFileName(pickedPath)}\" geladen ({macLines.Count} MAC). Namen anpassen und speichern.";
-                UpdateButtonStates();
+
+                if (SaveFormToCurrent())
+                    statusLbl.Text = $"Portal \"{current!.Name}\" ({macLines.Count} MAC) übernommen und gespeichert.";
                 nameBox.Focus(); nameBox.SelectAll();
             }
             catch (Exception ex) { statusLbl.Text = "Fehler beim Laden: " + ex.Message; }

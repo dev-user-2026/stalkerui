@@ -168,7 +168,7 @@ public static class MobileDialogs
         {
             try
             {
-                var text = await AvaloniaFilePicker.PickTextFileAsync(loadPortalFileBtn, "Portal-Datei laden (*.txt)", "*.txt");
+                var initDir = !string.IsNullOrWhiteSpace(vm.Settings.LastPortalDir) && Directory.Exists(vm.Settings.LastPortalDir) ? vm.Settings.LastPortalDir : null; var pickedP = await AvaloniaFilePicker.PickFilePathAsync(loadPortalFileBtn, "Portal-Datei laden (*.txt)", initDir, "*.txt"); if (!string.IsNullOrEmpty(pickedP)) { var d = Path.GetDirectoryName(pickedP); if (!string.IsNullOrEmpty(d)) { vm.Settings.LastPortalDir = d; vm.Settings.Save(); } } var text = !string.IsNullOrEmpty(pickedP) && File.Exists(pickedP) ? await File.ReadAllTextAsync(pickedP, System.Text.Encoding.UTF8) : null;
                 if (string.IsNullOrWhiteSpace(text)) return;
                 Directory.CreateDirectory(AppPaths.DataDirectory);
                 File.WriteAllText(AppPaths.ProviderFile, text, System.Text.Encoding.UTF8);

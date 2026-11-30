@@ -30,6 +30,7 @@ public sealed class ConnectionSettings
     public double WindowHeight { get; set; } = 760;
     public bool WindowMaximized { get; set; }
     public bool WindowFullScreen { get; set; }
+    public string LastPortalDir { get; set; } = "";
 
     [JsonIgnore] public bool IsConfigured => !string.IsNullOrWhiteSpace(PortalUrl);
 
