@@ -31,7 +31,7 @@ public static class PortalManagerDialog
             Foreground = Brushes.White
         };
 
-        var statusLbl = new TextBlock { FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0") };
+        var statusLbl = new TextBlock { FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0") }; void SetStatus(string msg, bool error = false) { statusLbl.Foreground = SolidColorBrush.Parse(error ? "#FFE57373" : "#FF9DB7E0"); statusLbl.Text = msg; }
         var nameBox = new TextBox { Watermark = Loc.T("wm_portal_name") };
         var urlBox = new TextBox { Watermark = Loc.T("wm_portal_url"), IsReadOnly = true };
         var macsBox = new TextBox
@@ -63,11 +63,11 @@ public static class PortalManagerDialog
             var parsed = Playlist.Parse(m3uText);
             if (parsed.Count == 0)
             {
-                statusLbl.Text = "Ungültige oder leere M3U-Playlist.";
+                SetStatus("Ungültige oder leere M3U-Playlist.", error: true);
                 return;
             }
             m3uBox.Text = pickedM3u;
-            statusLbl.Text = $"Portal-Playlist \"{Path.GetFileName(pickedM3u)}\" ({parsed.Count} Einträge) gewählt. Speichern nicht vergessen.";
+            SetStatus($"Portal-Playlist \"{Path.GetFileName(pickedM3u)}\" ({parsed.Count} Einträge) gewählt. Speichern nicht vergessen.");
         };
 
         var m3uClearBtn = new Button
@@ -83,7 +83,7 @@ public static class PortalManagerDialog
         m3uClearBtn.Click += (_, _) =>
         {
             m3uBox.Text = "";
-            statusLbl.Text = "Verwendet wieder die zentrale Playlist. Speichern nicht vergessen.";
+            SetStatus("Verwendet wieder die zentrale Playlist. Speichern nicht vergessen.");
         };
 
         var m3uRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,6,Auto,6,Auto") };
@@ -174,7 +174,7 @@ public static class PortalManagerDialog
         bool SaveFormToCurrent()
         {
             var url = (urlBox.Text ?? "").Trim();
-            if (string.IsNullOrWhiteSpace(url)) { statusLbl.Text = "Bitte eine Portal-URL eingeben."; return false; }
+            if (string.IsNullOrWhiteSpace(url)) { SetStatus("Bitte eine Portal-URL eingeben.", error: true); return false; }
             if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
                 url = "http://" + url;
 
@@ -196,7 +196,7 @@ public static class PortalManagerDialog
         listBox.SelectionChanged += (_, _) =>
         {
             if (loadingFields) return;
-            if (listBox.SelectedItem is ListBoxItem { Tag: PortalProfile p }) { LoadToForm(p); statusLbl.Text = ""; }
+            if (listBox.SelectedItem is ListBoxItem { Tag: PortalProfile p }) { LoadToForm(p); SetStatus(""); }
         };
 
         Button MakeIconBtn(string pathData, string tip)
@@ -225,10 +225,10 @@ public static class PortalManagerDialog
 
                 var content = await File.ReadAllTextAsync(pickedPath, System.Text.Encoding.UTF8);
                 var parsed = ProviderList.Parse(content);
-                if (string.IsNullOrWhiteSpace(parsed.Portal)) { statusLbl.Text = "Keine Portal-URL in der Datei gefunden."; return; }
+                if (string.IsNullOrWhiteSpace(parsed.Portal)) { SetStatus("Keine Portal-URL in der Datei gefunden.", error: true); return; }
 
                 var epgLine = content.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => (l.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || l.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) && !l.TrimEnd('/').Equals(parsed.Portal.TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
-                var macLines = parsed.Macs.Select(m => m.Mac).ToList();
+                var macLines = parsed.Macs.Select(m => m.Expires.HasValue ? $"{m.Mac}, {m.Expires.Value:yyyy-MM-dd HH:mm}" : m.Mac).ToList();
 
                 loadingFields = true;
                 listBox.SelectedIndex = -1; current = null;
@@ -239,14 +239,14 @@ public static class PortalManagerDialog
                 loadingFields = false;
 
                 if (SaveFormToCurrent())
-                    statusLbl.Text = $"Portal \"{current!.Name}\" ({macLines.Count} MAC) übernommen und gespeichert.";
+                    SetStatus($"Portal \"{current!.Name}\" ({macLines.Count} MAC) übernommen und gespeichert.");
                 nameBox.Focus(); nameBox.SelectAll();
             }
-            catch (Exception ex) { statusLbl.Text = "Fehler beim Laden: " + ex.Message; }
+            catch (Exception ex) { SetStatus("Fehler beim Laden: " + ex.Message, error: true); }
         };
 
         saveBtn = MakeIconBtn("M15,9H5V5H15M12,19A3,3 0 0,1 9,16A3,3 0 0,1 12,13A3,3 0 0,1 15,16A3,3 0 0,1 12,19M17,3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V7L17,3Z", Loc.T("btn_save"));
-        saveBtn.Click += (_, _) => { if (SaveFormToCurrent()) statusLbl.Text = $"Portal \"{current!.Name}\" gespeichert."; };
+        saveBtn.Click += (_, _) => { if (SaveFormToCurrent()) SetStatus($"Portal \"{current!.Name}\" gespeichert."); };
 
         delBtn = MakeIconBtn("M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z", Loc.T("tip_del_portal"));
         delBtn.Click += (_, _) =>
@@ -254,7 +254,7 @@ public static class PortalManagerDialog
             if (current == null || portals.Count <= 1) return;
             portals.Remove(current); PortalStore.SaveAll(portals);
             current = portals.FirstOrDefault(); RefreshList(current); LoadToForm(current);
-            statusLbl.Text = "Portal gelöscht.";
+            SetStatus("Portal gelöscht.");
         };
 
         infoBtn = MakeIconBtn("M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z", Loc.T("dlg_portal_info"));
@@ -268,9 +268,9 @@ public static class PortalManagerDialog
         {
             if (!SaveFormToCurrent() || current == null) return;
             connectBtn.IsEnabled = false;
-            statusLbl.Text = $"Verbinde mit {current.Name} …";
+            SetStatus($"Verbinde mit {current.Name} …");
             try { await vm.ActivatePortalAsync(current); dlg.Close(); }
-            catch (Exception ex) { statusLbl.Text = $"Fehler: {ex.Message}"; UpdateButtonStates(); }
+            catch (Exception ex) { SetStatus($"Fehler: {ex.Message}", error: true); UpdateButtonStates(); }
         };
 
         nameBox.TextChanged += (_, _) => { if (!loadingFields) UpdateButtonStates(); };

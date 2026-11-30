@@ -20,9 +20,9 @@ public sealed class ProviderList
     public string Portal { get; init; } = "";
     public List<MacEntry> Macs { get; init; } = new();
 
-    static readonly Regex MacLine = new(@"^\s*(?:MAC\s*[:=]\s*)?(?<mac>[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5})\s*(?:[,;\t |]\s*(?<exp>.*))?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    static readonly Regex MacMatch = new(@"(?<mac>[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5})(?:\s*[,;\t |]\s*(?<exp>.*))?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     static readonly Regex UrlMatch = new(@"(?<url>https?://[^\s""'<>]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-    static readonly Regex HostMatch = new(@"\b(?<host>[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+(?::\d{2,5})?(?:/[^\s""'<>]*)?)\b", RegexOptions.CultureInvariant);
+    static readonly Regex HostMatch = new(@"\b(?<host>(?:\d{1,3}(?:\.\d{1,3}){3}|[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+)(?::\d{2,5})?(?:/[^\s""'<>]*)?)\b", RegexOptions.CultureInvariant);
     static readonly string[] DateFormats =
     {
         "MMMM d, yyyy, h:mm tt", "MMMM d, yyyy, hh:mm tt", "MMMM d, yyyy h:mm tt", "MMMM d, yyyy",
@@ -46,28 +46,29 @@ public sealed class ProviderList
             var line = raw.Trim();
             if (line.Length == 0 || line.StartsWith('#')) continue;
 
-            var m = MacLine.Match(line);
-            if (m.Success)
-            {
-                var mac = m.Groups["mac"].Value.Replace('-', ':').ToUpperInvariant();
-                if (!seen.Add(mac)) continue;
-                DateTime? expires = null;
-                var datePart = m.Groups["exp"].Success ? m.Groups["exp"].Value.Trim() : "";
-                if (datePart.Length > 0 && DateTime.TryParseExact(datePart, DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out var d))
-                    expires = d;
-                macs.Add(new MacEntry(mac, expires));
-            }
-            else if (portal.Length == 0)
+            if (portal.Length == 0)
             {
                 var um = UrlMatch.Match(line);
                 if (um.Success)
                     portal = um.Groups["url"].Value.TrimEnd('/');
-                else
+                else if (!MacMatch.IsMatch(line))
                 {
                     var hm = HostMatch.Match(line);
                     if (hm.Success)
                         portal = "http://" + hm.Groups["host"].Value.TrimEnd('/');
                 }
+            }
+
+            foreach (Match m in Regex.Matches(line, @"(?<mac>[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5})", RegexOptions.CultureInvariant))
+            {
+                var mac = m.Groups["mac"].Value.Replace('-', ':').ToUpperInvariant();
+                if (!seen.Add(mac)) continue;
+                DateTime? expires = null;
+                var full = MacMatch.Match(line);
+                var datePart = full.Success && full.Groups["exp"].Success ? full.Groups["exp"].Value.Trim() : "";
+                if (datePart.Length > 0 && DateTime.TryParseExact(datePart, DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out var d))
+                    expires = d;
+                macs.Add(new MacEntry(mac, expires));
             }
         }
         return new ProviderList { Portal = portal, Macs = macs };
