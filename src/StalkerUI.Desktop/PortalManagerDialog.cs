@@ -18,7 +18,7 @@ public static class PortalManagerDialog
             Title = Loc.T("dlg_portals_title"),
             Width = 940,
             Height = 475,
-            CanResize = false,
+            CanResize = false, ShowInTaskbar = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Background = SolidColorBrush.Parse("#FF162036"),
             Foreground = Brushes.White
@@ -215,14 +215,14 @@ public static class PortalManagerDialog
         newBtn = MakeIconBtn("M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z", Loc.T("tip_new_portal"));
         newBtn.Click += async (_, _) =>
         {
-            var pickedPath = await AvaloniaFilePicker.PickFilePathAsync(newBtn, "Portal-Datei laden", "*.txt");
+            var pickedPath = await AvaloniaFilePicker.PickFilePathAsync(newBtn, "Portal-Datei laden", null, "*.txt");
             if (string.IsNullOrEmpty(pickedPath)) return;
             var content = await File.ReadAllTextAsync(pickedPath, System.Text.Encoding.UTF8);
             var parsed = ProviderList.Parse(content);
             if (string.IsNullOrWhiteSpace(parsed.Portal)) { statusLbl.Text = "Keine Portal-URL in der Datei gefunden."; return; }
 
             var epgLine = content.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => (l.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || l.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) && !l.Equals(parsed.Portal, StringComparison.OrdinalIgnoreCase));
-            var macLines = content.Split('\n').Select(l => l.Trim()).Where(l => System.Text.RegularExpressions.Regex.IsMatch(l, "^[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}")).ToList();
+            var macLines = parsed.Macs.Select(m => m.Mac).ToList();
 
             loadingFields = true;
             listBox.SelectedIndex = -1; current = null;
@@ -249,7 +249,7 @@ public static class PortalManagerDialog
         };
 
         infoBtn = MakeIconBtn("M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z", Loc.T("dlg_portal_info"));
-        infoBtn.Click += async (_, _) => { var infoWin = new Window { Title = Loc.T("dlg_portal_info"), Width = 520, Height = 320, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White }; var ok = new Button { Content = "OK", Width = 90, HorizontalAlignment = HorizontalAlignment.Right }; ok.Click += (_, _) => infoWin.Close(); var sp = new StackPanel { Margin = new Thickness(16), Spacing = 12, Children = { new TextBlock { Text = vm.GetPortalInfoSummary(), TextWrapping = TextWrapping.Wrap, FontSize = 14 }, ok } }; DialogChrome.Apply(infoWin, Loc.T("dlg_portal_info"), sp); await infoWin.ShowDialog(dlg); };
+        infoBtn.Click += async (_, _) => { var infoWin = new Window { Title = Loc.T("dlg_portal_info"), Width = 520, Height = 320, CanResize = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White }; var ok = new Button { Content = "OK", Width = 90, HorizontalAlignment = HorizontalAlignment.Right }; ok.Click += (_, _) => infoWin.Close(); var sp = new StackPanel { Margin = new Thickness(16), Spacing = 12, Children = { new TextBlock { Text = vm.GetPortalInfoSummary(), TextWrapping = TextWrapping.Wrap, FontSize = 14 }, ok } }; DialogChrome.Apply(infoWin, Loc.T("dlg_portal_info"), sp); await infoWin.ShowDialog(dlg); };
 
         closeBtn = MakeIconBtn("M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z", Loc.T("btn_close"));
         closeBtn.Click += (_, _) => dlg.Close();
@@ -295,6 +295,6 @@ public static class PortalManagerDialog
 
         RefreshList(current);
         LoadToForm(current);
-        var tcs = new TaskCompletionSource(); dlg.Closed += (_, _) => tcs.TrySetResult(); dlg.Show(); return tcs.Task;
+        var tcs = new TaskCompletionSource(); dlg.Closed += (_, _) => tcs.TrySetResult(); dlg.Show(owner); return tcs.Task;
     }
 }

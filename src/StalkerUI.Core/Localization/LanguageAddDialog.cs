@@ -15,7 +15,7 @@ public static class LanguageAddDialog
         var tcs = new TaskCompletionSource<WorldLanguage?>();
         if (top is Window owner)
         {
-            var dlg = new Window { Title = Loc.T("dlg_add_lang_title"), Width = 520, Height = 500, CanResize = false, SystemDecorations = SystemDecorations.None, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White };
+            var dlg = new Window { Title = Loc.T("dlg_add_lang_title"), Width = 520, Height = 500, CanResize = false, ShowInTaskbar = false, SystemDecorations = SystemDecorations.None, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White };
             bool busy = false;
             Action<bool>? setBack = null;
             var body = BuildBody(r => { busy = false; setBack?.Invoke(true); tcs.TrySetResult(r); dlg.Close(); }, b => { busy = b; setBack?.Invoke(!b); }, out var listBox);
