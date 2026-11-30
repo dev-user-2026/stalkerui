@@ -24,6 +24,12 @@ public sealed class ConnectionSettings
     public bool ShowRemaining { get; set; } = true;    // Restlaufzeit als 3. Zeile beim Hover über dem TV-Bild
     public int Transparency { get; set; } = 1;         // Index der UI-Transparenz
     public int ChannelListTimeout { get; set; } = 1;   // Index: 10 s, 15 s, 20 s, 30 s, Aus
+    public int? WindowX { get; set; }
+    public int? WindowY { get; set; }
+    public double WindowWidth { get; set; } = 1280;
+    public double WindowHeight { get; set; } = 760;
+    public bool WindowMaximized { get; set; }
+    public bool WindowFullScreen { get; set; }
 
     [JsonIgnore] public bool IsConfigured => !string.IsNullOrWhiteSpace(PortalUrl);
 

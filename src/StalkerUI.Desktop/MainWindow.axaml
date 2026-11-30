@@ -4,7 +4,7 @@
         Title="StalkerUI"
         Width="1280" Height="760" MinWidth="1120" MinHeight="720"
         Background="Black" FontFamily="Segoe UI, DejaVu Sans, Arial" FontSize="18"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="Manual">
 
 
   <Grid x:Name="RootGrid">

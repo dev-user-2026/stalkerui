@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        RestoreWindowPlacement();
         DataContext = _vm;
         PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty) _vm.IsFullScreen = WindowState == Avalonia.Controls.WindowState.FullScreen; if (e.Property == BoundsProperty && Bounds.Height > 100) _vm.ViewportHeight = Bounds.Height; };
 
@@ -257,7 +258,7 @@ public partial class MainWindow : Window
             Focus();
             await _vm.StartAsync();
         };
-        Closed += (_, _) => _vm.Dispose();
+        Closing += (_, _) => SaveWindowPlacement(); Closed += (_, _) => _vm.Dispose();
     }
 
     /// <summary>Legt den VideoView an; bei einem Fehler läuft die App ohne Videobild weiter (error.log).</summary>
@@ -377,5 +378,35 @@ SnapshotHelper.SaveSnapshot(RootGrid, _overlay is { IsVisible: true, Content: Vi
         else
             _vm.OnKey(e.Key);
         e.Handled = true;
+    }
+    void RestoreWindowPlacement()
+    {
+        var s = ConnectionSettings.Load();
+        if (s.WindowWidth >= 800) Width = s.WindowWidth;
+        if (s.WindowHeight >= 500) Height = s.WindowHeight;
+        if (s.WindowX is int x && s.WindowY is int y)
+        {
+            var pt = new PixelPoint(x + 40, y + 40);
+            bool onScreen = Screens?.All.Any(scr => scr.WorkingArea.Contains(pt) || scr.Bounds.Contains(pt)) ?? true;
+            if (onScreen)
+                Position = new PixelPoint(x, y);
+        }
+        if (s.WindowFullScreen) WindowState = WindowState.FullScreen;
+        else if (s.WindowMaximized) WindowState = WindowState.Maximized;
+    }
+
+    void SaveWindowPlacement()
+    {
+        var s = _vm.Settings;
+        s.WindowFullScreen = WindowState == WindowState.FullScreen;
+        s.WindowMaximized = WindowState == WindowState.Maximized;
+        if (WindowState == WindowState.Normal)
+        {
+            s.WindowX = Position.X;
+            s.WindowY = Position.Y;
+            if (Bounds.Width >= 800) s.WindowWidth = Bounds.Width;
+            if (Bounds.Height >= 500) s.WindowHeight = Bounds.Height;
+        }
+        s.Save();
     }
 }
