@@ -223,11 +223,14 @@ public static class XmltvUpdater
                 if (ids.TryGetValue(id, out var byId)) keys.Add(byId);
                 // Präfix der Kanal-ID („prosieben.de“ → „prosieben“) und alle Anzeigenamen
                 var idName = ChannelKey.EpgName(id.Contains('.') ? id[..id.IndexOf('.')] : id);
-                if (idName.Length >= 3 && names.TryGetValue(idName, out var byIdName)) keys.AddRange(byIdName);
-                foreach (var dn in el.Elements("display-name"))
+                var dnList = el.Elements("display-name").Select(dn => ChannelKey.EpgName(dn.Value)).Where(nk => nk.Length >= 3).ToList();
+                bool isSkyXml = idName.Contains("sky", StringComparison.OrdinalIgnoreCase) || dnList.Any(nk => nk.Contains("sky", StringComparison.OrdinalIgnoreCase));
+                if (idName.Length >= 3 && names.TryGetValue(idName, out var byIdName))
+                    keys.AddRange(isSkyXml ? byIdName.Where(k => k.Contains("sky", StringComparison.OrdinalIgnoreCase)) : byIdName.Where(k => !k.Contains("sky", StringComparison.OrdinalIgnoreCase)));
+                foreach (var nk in dnList)
                 {
-                    var nk = ChannelKey.EpgName(dn.Value);
-                    if (nk.Length >= 3 && names.TryGetValue(nk, out var set)) keys.AddRange(set);
+                    if (names.TryGetValue(nk, out var set))
+                        keys.AddRange(isSkyXml ? set.Where(k => k.Contains("sky", StringComparison.OrdinalIgnoreCase)) : set.Where(k => !k.Contains("sky", StringComparison.OrdinalIgnoreCase)));
                 }
                 keys = keys.Distinct().Where(k => !already.ContainsKey(k)).ToList();
                 if (id.Length > 0 && keys.Count > 0) map[id] = keys;

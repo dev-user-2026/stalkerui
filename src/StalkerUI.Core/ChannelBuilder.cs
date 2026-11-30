@@ -173,6 +173,6 @@ public static class ChannelBuilder
         }
 
         static bool Similar(string a, string b) =>
-            a.Length > 0 && b.Length > 0 && (a == b || (a.Length >= 4 && b.Length >= 4 && (a.Contains(b) || b.Contains(a))));
+            a.Length > 0 && b.Length > 0 && a.Contains("sky", StringComparison.Ordinal) == b.Contains("sky", StringComparison.Ordinal) && (a == b || (a.Length >= 4 && b.Length >= 4 && (a.Contains(b) || b.Contains(a))));
     }
 }

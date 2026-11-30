@@ -116,7 +116,7 @@ public static class ChannelKey
     // Schreibweisen, die sich zwischen Playlist und EPG-Quellen unterscheiden (auf dem bereits normalisierten Namen)
     static readonly (string From, string To)[] EpgAliases =
     {
-        ("pro7", "prosieben"), ("rtl2", "rtlzwei"), ("kabel1", "kabeleins"), ("arddaserste", "daserste"),
+        ("pro7", "prosieben"), ("rtl2", "rtlzwei"), ("kabel1", "kabeleins"), ("arddaserste", "daserste"), ("ardone", "one"),
         ("skysportf1", "skysportformula1"), ("skysportbuli", "skysportbundesliga"), ("eurosport1", "eurosport"), ("sport1plus", "sport1"),
         ("mdrfernsehensachsenanhalt", "mdr"), ("mdrfernsehensachsen", "mdr"), ("mdrfernsehenthuringen", "mdr"), ("mdrfernsehenthüringen", "mdr"),
         ("mdrfssanhalt", "mdr"), ("mdrfssachsen", "mdr"), ("mdrfsthuringen", "mdr"), ("mdrfsthüringen", "mdr"),
