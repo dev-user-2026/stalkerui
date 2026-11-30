@@ -20,7 +20,7 @@ public sealed class VideoPlayer : IVideoPlayer
     public VideoPlayer(string? audioOutput = null)
     {
         Core.Initialize();   // wirft, wenn LibVLC nicht gefunden wird
-        var options = new List<string> { "--network-caching=3000", "--no-osd", "--no-video-title-show",
+        var options = new List<string> { "--network-caching=1200", "--no-osd", "--no-video-title-show",
                                          "--no-mouse-events", "--no-keyboard-events", "--stereo-mode=1" };
         if (OperatingSystem.IsAndroid() && audioOutput is "opensles" or "audiotrack")
             options.Add("--aout=" + audioOutput);

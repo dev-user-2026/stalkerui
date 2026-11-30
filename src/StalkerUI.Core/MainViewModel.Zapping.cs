@@ -357,7 +357,7 @@ public sealed partial class MainViewModel
     {
         _videoWatchCts?.Cancel();
         var cts = _videoWatchCts = new CancellationTokenSource();
-        _ = Task.Delay(6000, cts.Token).ContinueWith(t =>
+        _ = Task.Delay(12000, cts.Token).ContinueWith(t =>
         {
             if (!t.IsCanceled)
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
