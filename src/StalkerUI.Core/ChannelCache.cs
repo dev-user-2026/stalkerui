@@ -60,11 +60,10 @@ public sealed class ChannelCache
         try
         {
             var path = FilePathFor(s);
-            if (!File.Exists(path) && Directory.Exists(AppPaths.CacheDirectory))
-                path = Directory.GetFiles(AppPaths.CacheDirectory, "channels-*.json").OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault() ?? "";
             if (!File.Exists(path)) return null;
             var cache = JsonSerializer.Deserialize<ChannelCache>(File.ReadAllText(path));
-            return cache != null && cache.Bouquets.Count > 0 ? cache : null;
+            var (host, port) = s.PortalHost;
+            return cache != null && cache.Bouquets.Count > 0 && cache.Host.Equals(host, StringComparison.OrdinalIgnoreCase) && cache.Port == port ? cache : null;
         }
         catch { return null; }
     }

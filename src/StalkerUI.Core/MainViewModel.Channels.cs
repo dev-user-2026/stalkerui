@@ -281,7 +281,7 @@ public sealed partial class MainViewModel
                     foreach (var c in kv.Value) ApplyXmltvTo(c);
         }
         ShareSiblingEpg();
-        ApplyBouquetWorld(useSat: _satBouquets.Count > 0, preserveCurrentBouquet: true);
+        ApplyBouquetWorld(useSat: _satMode && _satBouquets.Count > 0, preserveCurrentBouquet: true);
     }
 
     /// <summary>Anzahl aller Sender in den Bouquets (ohne „Alle Kanäle“).</summary>

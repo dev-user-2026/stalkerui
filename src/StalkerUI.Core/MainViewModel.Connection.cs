@@ -81,7 +81,16 @@ public sealed partial class MainViewModel
         _settings.PortalUrl = p.PortalUrl.Trim();
         var keepActive = !string.IsNullOrWhiteSpace(_settings.ActiveMac) && parsed.Macs.Any(m => m.Mac.Equals(_settings.ActiveMac, StringComparison.OrdinalIgnoreCase) && !m.IsExpired(DateTime.Now));
         _settings.Mac = keepActive ? _settings.ActiveMac : "";
+        _settings.LastBouquet = "";
+        _settings.LastChannel = "";
         _settings.Save();
+        _satMode = false;
+        _bouquets.Clear();
+        _stalkerBouquets.Clear();
+        _services.Clear();
+        Current = null;
+        Raise(nameof(BouquetName));
+        Raise(nameof(SatMode));
         await ConnectAsync(reopenDialogOnFail: false);
     }
     async Task RestoreFromCacheAsync(ChannelCache cache)
