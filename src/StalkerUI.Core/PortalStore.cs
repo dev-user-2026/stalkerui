@@ -62,7 +62,31 @@ public static class PortalStore
         File.WriteAllText(StorePath, json, new UTF8Encoding(false));
     }
 
-    public static string GetEffectivePlaylistPath() { try { var s = ConnectionSettings.Load(); var a = LoadAll(s).FirstOrDefault(p => p.PortalUrl.Trim().Equals(s.PortalUrl.Trim(), StringComparison.OrdinalIgnoreCase)); if (a != null && File.Exists(a.PlaylistPath)) return a.PlaylistPath; } catch {} return AppPaths.PlaylistFile; }
+    public static PortalProfile? GetActivePortal(ConnectionSettings s)
+    {
+        try
+        {
+            var all = LoadAll(s);
+            return all.FirstOrDefault(p => p.PortalUrl.Trim().TrimEnd('/').Equals(s.PortalUrl.Trim().TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
+        }
+        catch { return null; }
+    }
+
+    public static string GetEffectivePlaylistPath()
+    {
+        try
+        {
+            var s = ConnectionSettings.Load();
+            var all = LoadAll(s);
+            var active = all.FirstOrDefault(p => p.PortalUrl.Trim().TrimEnd('/').Equals(s.PortalUrl.Trim().TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
+            if (active != null && !string.IsNullOrWhiteSpace(active.PlaylistPath) && File.Exists(active.PlaylistPath))
+                return active.PlaylistPath;
+            if (all.Count > 1 && active != null && !ReferenceEquals(active, all[0]))
+                return "";
+        }
+        catch { }
+        return AppPaths.PlaylistFile;
+    }
     public static void ApplyToProviderFile(PortalProfile p)
     {
         var sb = new StringBuilder();
