@@ -14,6 +14,8 @@ public partial class MainWindow : Window
     // (und das Hauptfenster meldet seine Position erst nach dem ersten Verschieben richtig):
     // deshalb wird das Overlay nach dem Start einige Sekunden lang nachsynchronisiert.
     readonly DispatcherTimer _syncTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    readonly DispatcherTimer _savePlacementTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    bool _windowOpened;
     int _syncTicks;
 
     public MainWindow()
@@ -21,7 +23,20 @@ public partial class MainWindow : Window
         InitializeComponent();
         RestoreWindowPlacement();
         DataContext = _vm;
-        PropertyChanged += (_, e) => { if (e.Property == WindowStateProperty) _vm.IsFullScreen = WindowState == Avalonia.Controls.WindowState.FullScreen; if (e.Property == BoundsProperty && Bounds.Height > 100) _vm.ViewportHeight = Bounds.Height; };
+        _savePlacementTimer.Tick += (_, _) => { _savePlacementTimer.Stop(); if (_windowOpened) SaveWindowPlacement(); };
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == WindowStateProperty)
+            {
+                _vm.IsFullScreen = WindowState == Avalonia.Controls.WindowState.FullScreen;
+                if (_windowOpened) { TrackNormalPlacement(); _savePlacementTimer.Stop(); _savePlacementTimer.Start(); }
+            }
+            if (e.Property == BoundsProperty && Bounds.Height > 100)
+            {
+                _vm.ViewportHeight = Bounds.Height;
+                if (_windowOpened) { TrackNormalPlacement(); _savePlacementTimer.Stop(); _savePlacementTimer.Start(); }
+            }
+        };
 
                 _vm.SatImportDialogRequested += async () =>
         {
@@ -247,13 +262,14 @@ public partial class MainWindow : Window
             _vm.WheelVolume(e.Delta.Y);   // Ereignisse im Hauptfenster liegen außerhalb der Oberfläche
             e.Handled = true;
         };
-        PositionChanged += (_, _) => { TrackNormalPlacement(); SyncOverlay(); };
+        PositionChanged += (_, _) => { TrackNormalPlacement(); SyncOverlay(); if (_windowOpened) { _savePlacementTimer.Stop(); _savePlacementTimer.Start(); } };
         Activated += (_, _) => SyncOverlay();
         RootGrid.LayoutUpdated += (_, _) => SyncOverlay();
 
         Opened += async (_, _) =>
         {
             ApplySavedWindowState();
+            _windowOpened = true;
             AttachVideo();
             ShowOverlay();
             Focus();
