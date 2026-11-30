@@ -247,12 +247,13 @@ public partial class MainWindow : Window
             _vm.WheelVolume(e.Delta.Y);   // Ereignisse im Hauptfenster liegen außerhalb der Oberfläche
             e.Handled = true;
         };
-        PositionChanged += (_, _) => SyncOverlay();
+        PositionChanged += (_, _) => { TrackNormalPlacement(); SyncOverlay(); };
         Activated += (_, _) => SyncOverlay();
         RootGrid.LayoutUpdated += (_, _) => SyncOverlay();
 
         Opened += async (_, _) =>
         {
+            ApplySavedWindowState();
             AttachVideo();
             ShowOverlay();
             Focus();
@@ -379,6 +380,19 @@ SnapshotHelper.SaveSnapshot(RootGrid, _overlay is { IsVisible: true, Content: Vi
             _vm.OnKey(e.Key);
         e.Handled = true;
     }
+    PixelPoint? _lastNormalPos;
+    Size? _lastNormalSize;
+
+    void TrackNormalPlacement()
+    {
+        if (WindowState == WindowState.Normal)
+        {
+            _lastNormalPos = Position;
+            if (Bounds.Width >= 800 && Bounds.Height >= 500)
+                _lastNormalSize = Bounds.Size;
+        }
+    }
+
     void RestoreWindowPlacement()
     {
         var s = ConnectionSettings.Load();
@@ -387,10 +401,20 @@ SnapshotHelper.SaveSnapshot(RootGrid, _overlay is { IsVisible: true, Content: Vi
         if (s.WindowX is int x && s.WindowY is int y)
         {
             var pt = new PixelPoint(x + 40, y + 40);
-            bool onScreen = Screens?.All.Any(scr => scr.WorkingArea.Contains(pt) || scr.Bounds.Contains(pt)) ?? true;
+            var screens = Screens?.All;
+            bool onScreen = screens == null || screens.Count == 0 || screens.Any(scr => scr.WorkingArea.Contains(pt) || scr.Bounds.Contains(pt));
             if (onScreen)
-                Position = new PixelPoint(x, y);
+            {
+                _lastNormalPos = new PixelPoint(x, y);
+                Position = _lastNormalPos.Value;
+            }
         }
+    }
+
+    void ApplySavedWindowState()
+    {
+        var s = ConnectionSettings.Load();
+        if (_lastNormalPos is { } pos) Position = pos;
         if (s.WindowFullScreen) WindowState = WindowState.FullScreen;
         else if (s.WindowMaximized) WindowState = WindowState.Maximized;
     }
@@ -406,6 +430,17 @@ SnapshotHelper.SaveSnapshot(RootGrid, _overlay is { IsVisible: true, Content: Vi
             s.WindowY = Position.Y;
             if (Bounds.Width >= 800) s.WindowWidth = Bounds.Width;
             if (Bounds.Height >= 500) s.WindowHeight = Bounds.Height;
+        }
+        else if (_lastNormalPos is { } lp)
+        {
+            s.WindowX = lp.X;
+            s.WindowY = lp.Y;
+            if (_lastNormalSize is { } ls) { s.WindowWidth = ls.Width; s.WindowHeight = ls.Height; }
+        }
+        else
+        {
+            s.WindowX = Position.X + 40;
+            s.WindowY = Position.Y + 40;
         }
         s.Save();
     }
