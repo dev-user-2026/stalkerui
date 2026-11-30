@@ -27,7 +27,7 @@ public static class AvaloniaFilePicker
         var tcs = new TaskCompletionSource<string?>();
         if (top is Window owner)
         {
-            var dlg = new Window { Title = title, Width = 860, Height = 520, CanResize = false, SystemDecorations = SystemDecorations.None, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White };
+            var dlg = new Window { Title = title, Width = 860, Height = 520, CanResize = false, ShowInTaskbar = false, SystemDecorations = SystemDecorations.None, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White };
             dlg.Content = MobileDialogs.BuildWindowFrame(title, BuildUi(initialPath, patterns, s => { tcs.TrySetResult(s); dlg.Close(); }), () => { tcs.TrySetResult(null); dlg.Close(); });
             dlg.Closed += (_, _) => tcs.TrySetResult(null);
             await dlg.ShowDialog(owner);

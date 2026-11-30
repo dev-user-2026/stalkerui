@@ -20,7 +20,8 @@ public sealed class ProviderList
     public string Portal { get; init; } = "";
     public List<MacEntry> Macs { get; init; } = new();
 
-    static readonly Regex MacLine = new(@"^\s*([0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5})\s*(?:[,;\t ]\s*(.*))?$", RegexOptions.CultureInvariant);
+    static readonly Regex MacLine = new(@"^\s*(?:MAC\s*[:=]\s*)?([0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5})\s*(?:[,;\t |]\s*(.*))?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    static readonly Regex UrlMatch = new(@"(https?://[^\s""'<>]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     static readonly string[] DateFormats =
     {
         "MMMM d, yyyy, h:mm tt", "MMMM d, yyyy, hh:mm tt", "MMMM d, yyyy h:mm tt", "MMMM d, yyyy",
@@ -47,7 +48,7 @@ public sealed class ProviderList
             var m = MacLine.Match(line);
             if (m.Success)
             {
-                var mac = m.Groups[1].Value.ToUpperInvariant();
+                var mac = m.Groups[1].Value.Replace('-', ':').ToUpperInvariant();
                 if (!seen.Add(mac)) continue;
                 DateTime? expires = null;
                 var datePart = m.Groups[2].Success ? m.Groups[2].Value.Trim() : "";
@@ -56,7 +57,11 @@ public sealed class ProviderList
                 macs.Add(new MacEntry(mac, expires));
             }
             else if (portal.Length == 0)
-                portal = line;                                 // erste Zeile ohne MAC = Portal
+            {
+                var um = UrlMatch.Match(line);
+                if (um.Success)
+                    portal = um.Groups[1].Value.TrimEnd('/');
+            }
         }
         return new ProviderList { Portal = portal, Macs = macs };
     }
