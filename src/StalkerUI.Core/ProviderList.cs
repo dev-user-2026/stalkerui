@@ -61,6 +61,12 @@ public sealed class ProviderList
                 var um = UrlMatch.Match(line);
                 if (um.Success)
                     portal = um.Groups[1].Value.TrimEnd('/');
+                else
+                {
+                    var hm = Regex.Match(line, @"\b([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+(?::\d{2,5})?(?:/[^\s""'<>]*)?)\b");
+                    if (hm.Success)
+                        portal = "http://" + hm.Groups[1].Value.TrimEnd('/');
+                }
             }
         }
         return new ProviderList { Portal = portal, Macs = macs };

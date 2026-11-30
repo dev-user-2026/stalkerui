@@ -215,25 +215,29 @@ public static class PortalManagerDialog
         newBtn = MakeIconBtn("M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z", Loc.T("tip_new_portal"));
         newBtn.Click += async (_, _) =>
         {
-            var pickedPath = await AvaloniaFilePicker.PickFilePathAsync(newBtn, "Portal-Datei laden", null, "*.txt");
-            if (string.IsNullOrEmpty(pickedPath)) return;
-            var content = await File.ReadAllTextAsync(pickedPath, System.Text.Encoding.UTF8);
-            var parsed = ProviderList.Parse(content);
-            if (string.IsNullOrWhiteSpace(parsed.Portal)) { statusLbl.Text = "Keine Portal-URL in der Datei gefunden."; return; }
+            try
+            {
+                var pickedPath = await AvaloniaFilePicker.PickFilePathAsync(newBtn, "Portal-Datei laden", null, "*.txt");
+                if (string.IsNullOrEmpty(pickedPath)) return;
+                var content = await File.ReadAllTextAsync(pickedPath, System.Text.Encoding.UTF8);
+                var parsed = ProviderList.Parse(content);
+                if (string.IsNullOrWhiteSpace(parsed.Portal)) { statusLbl.Text = "Keine Portal-URL in der Datei gefunden."; return; }
 
-            var epgLine = content.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => (l.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || l.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) && !l.Equals(parsed.Portal, StringComparison.OrdinalIgnoreCase));
-            var macLines = parsed.Macs.Select(m => m.Mac).ToList();
+                var epgLine = content.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => (l.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || l.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) && !l.TrimEnd('/').Equals(parsed.Portal.TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
+                var macLines = parsed.Macs.Select(m => m.Mac).ToList();
 
-            loadingFields = true;
-            listBox.SelectedIndex = -1; current = null;
-            nameBox.Text = Path.GetFileNameWithoutExtension(Path.GetFileName(pickedPath));
-            urlBox.Text = parsed.Portal;
-            macsBox.Text = string.Join(Environment.NewLine, macLines);
-            m3uBox.Text = ""; epgBox.Text = epgLine ?? "";
-            loadingFields = false;
-            statusLbl.Text = $"Datei \"{Path.GetFileName(pickedPath)}\" geladen ({macLines.Count} MAC). Namen anpassen und speichern.";
-            UpdateButtonStates();
-            nameBox.Focus(); nameBox.SelectAll();
+                loadingFields = true;
+                listBox.SelectedIndex = -1; current = null;
+                nameBox.Text = Path.GetFileNameWithoutExtension(pickedPath);
+                urlBox.Text = parsed.Portal;
+                macsBox.Text = string.Join(Environment.NewLine, macLines);
+                m3uBox.Text = ""; epgBox.Text = epgLine ?? "";
+                loadingFields = false;
+                statusLbl.Text = $"Datei \"{Path.GetFileName(pickedPath)}\" geladen ({macLines.Count} MAC). Namen anpassen und speichern.";
+                UpdateButtonStates();
+                nameBox.Focus(); nameBox.SelectAll();
+            }
+            catch (Exception ex) { statusLbl.Text = "Fehler beim Laden: " + ex.Message; }
         };
 
         saveBtn = MakeIconBtn("M15,9H5V5H15M12,19A3,3 0 0,1 9,16A3,3 0 0,1 12,13A3,3 0 0,1 15,16A3,3 0 0,1 12,19M17,3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V7L17,3Z", Loc.T("btn_save"));
