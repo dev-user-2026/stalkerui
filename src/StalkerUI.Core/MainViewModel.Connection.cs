@@ -219,7 +219,6 @@ public sealed partial class MainViewModel
             InitVolume();
 
             if (channel != null) SetChannel(channel, fromUser: false);
-            if (_bouquets.Count > 0 && isInitialScan) OpenChannelListSmart();
             StartBackgroundEpgPreload();
 
             if (_videoError != null) Notify(Loc.T("msg_connected_novlc", _videoError));
