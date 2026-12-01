@@ -141,7 +141,7 @@
           </Grid>
           <Border Grid.Row="2" Classes="footer" Background="{Binding HeaderBrush}" Padding="10,6">
             <Grid ColumnDefinitions="*,Auto">
-              <WrapPanel Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <WrapPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center">
                 <Button Classes="colorkey" Focusable="False" IsTabStop="False" Tag="1" IsEnabled="{Binding NormalListActionsEnabled}" Click="OnColorKey"><StackPanel Orientation="Horizontal"><Ellipse Classes="key" Fill="#FFE53935"/><TextBlock Text="{Binding F1Text}" FontSize="14"/></StackPanel></Button>
                 <Button Classes="colorkey" Focusable="False" IsTabStop="False" Tag="2" IsEnabled="{Binding NormalListActionsEnabled}" Click="OnColorKey"><StackPanel Orientation="Horizontal"><Ellipse Classes="key" Fill="#FF43A047"/><TextBlock Text="{local:T list_f2}" FontSize="14"/></StackPanel></Button>
                 <Button Classes="colorkey" Focusable="False" IsTabStop="False" Tag="3" IsEnabled="{Binding NormalListActionsEnabled}" Click="OnColorKey"><StackPanel Orientation="Horizontal"><Ellipse Classes="key" Fill="#FFFDD835"/><TextBlock Text="{local:T list_f3}" FontSize="14"/><TextBlock Text="{Binding SortText}" FontSize="14" Margin="4,0,0,0"/></StackPanel></Button>
