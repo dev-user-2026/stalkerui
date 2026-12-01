@@ -36,7 +36,7 @@ public static class PortalManagerDialog
         var urlBox = new TextBox { Watermark = Loc.T("wm_portal_url"), IsReadOnly = true };
         var macsBox = new TextBox
         {
-            Watermark = "MAC-Adresse(n) – eine pro Zeile (optional mit Ablaufdatum)",
+            Watermark = "MAC-Adresse(n) â€“ eine pro Zeile (optional mit Ablaufdatum)",
             AcceptsReturn = true,
             Height = 110,
             TextWrapping = TextWrapping.NoWrap,
@@ -46,7 +46,7 @@ public static class PortalManagerDialog
         var m3uBox = new TextBox { Watermark = Loc.T("wm_portal_m3u"), IsReadOnly = true };
         var m3uPickBtn = new Button
         {
-            Content = "…",
+            Content = "â€¦",
             Width = 42,
             Padding = new Thickness(0),
             VerticalAlignment = VerticalAlignment.Stretch,
@@ -57,22 +57,22 @@ public static class PortalManagerDialog
         m3uPickBtn.Click += async (_, _) =>
         {
             var startM3u = !string.IsNullOrWhiteSpace(m3uBox.Text) && File.Exists(m3uBox.Text) ? m3uBox.Text : (File.Exists(AppPaths.PlaylistFile) ? AppPaths.PlaylistFile : AppPaths.DataDirectory);
-            var pickedM3u = await AvaloniaFilePicker.PickFilePathAsync(m3uPickBtn, "Portal-Playlist wählen (*.m3u / *.m3u8)", startM3u, "*.m3u", "*.m3u8");
+            var pickedM3u = await AvaloniaFilePicker.PickFilePathAsync(m3uPickBtn, "Portal-Playlist wÃ¤hlen (*.m3u / *.m3u8)", startM3u, "*.m3u", "*.m3u8");
             if (string.IsNullOrEmpty(pickedM3u)) return;
             var m3uText = await File.ReadAllTextAsync(pickedM3u, System.Text.Encoding.UTF8);
             var parsed = Playlist.Parse(m3uText);
             if (parsed.Count == 0)
             {
-                SetStatus("Ungültige oder leere M3U-Playlist.", error: true);
+                SetStatus("UngÃ¼ltige oder leere M3U-Playlist.", error: true);
                 return;
             }
             m3uBox.Text = pickedM3u;
-            SetStatus($"Portal-Playlist \"{Path.GetFileName(pickedM3u)}\" ({parsed.Count} Einträge) gewählt. Speichern nicht vergessen.");
+            SetStatus($"Portal-Playlist \"{Path.GetFileName(pickedM3u)}\" ({parsed.Count} EintrÃ¤ge) gewÃ¤hlt. Speichern nicht vergessen.");
         };
 
         var m3uClearBtn = new Button
         {
-            Content = "✕",
+            Content = "âœ•",
             Width = 38,
             Padding = new Thickness(0),
             VerticalAlignment = VerticalAlignment.Stretch,
@@ -146,7 +146,7 @@ public static class PortalManagerDialog
             {
                 bool active = p.PortalUrl.Trim().Equals(vm.Settings.PortalUrl.Trim(), StringComparison.OrdinalIgnoreCase);
                 int macCount = (p.MacsText ?? "").Split('\n').Count(l => l.Trim().Contains(':'));
-                listBox.Items.Add(new ListBoxItem { Content = $"{(active ? "●  " : "   ")}{p.Name} ({macCount} MAC)", Tag = p });
+                listBox.Items.Add(new ListBoxItem { Content = $"{(active ? "â—  " : "   ")}{p.Name} ({macCount} MAC)", Tag = p });
             }
             if (select != null)
             {
@@ -239,7 +239,7 @@ public static class PortalManagerDialog
                 loadingFields = false;
 
                 if (SaveFormToCurrent())
-                    SetStatus($"Portal \"{current!.Name}\" ({macLines.Count} MAC) übernommen und gespeichert.");
+                    SetStatus($"Portal \"{current!.Name}\" ({macLines.Count} MAC) Ã¼bernommen und gespeichert.");
                 nameBox.Focus(); nameBox.SelectAll();
             }
             catch (Exception ex) { SetStatus("Fehler beim Laden: " + ex.Message, error: true); }
@@ -254,11 +254,11 @@ public static class PortalManagerDialog
             if (current == null || portals.Count <= 1) return;
             portals.Remove(current); PortalStore.SaveAll(portals);
             current = portals.FirstOrDefault(); RefreshList(current); LoadToForm(current);
-            SetStatus("Portal gelöscht.");
+            SetStatus("Portal gelÃ¶scht.");
         };
 
         infoBtn = MakeIconBtn("M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z", Loc.T("dlg_portal_info"));
-        infoBtn.Click += async (_, _) => { var infoWin = new Window { Title = Loc.T("dlg_portal_info"), Width = 520, Height = 320, CanResize = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White }; var ok = new Button { Content = "OK", Width = 90, HorizontalAlignment = HorizontalAlignment.Right }; ok.Click += (_, _) => infoWin.Close(); var sp = new StackPanel { Margin = new Thickness(16), Spacing = 12, Children = { new TextBlock { Text = vm.GetPortalInfoSummary(), TextWrapping = TextWrapping.Wrap, FontSize = 14 }, ok } }; DialogChrome.Apply(infoWin, Loc.T("dlg_portal_info"), sp); await infoWin.ShowDialog(dlg); };
+        infoBtn.Click += async (_, _) => { var infoWin = new Window { Title = Loc.T("dlg_portal_info"), Width = 520, Height = 320, CanResize = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White }; var ok = new Button { Content = "OK", Width = 90, HorizontalAlignment = HorizontalAlignment.Right }; ok.Click += (_, _) => infoWin.Close(); var sp = new StackPanel { Margin = new Thickness(16), Spacing = 12, Children = { new TextBlock { Text = vm.GetPortalInfoSummary(), TextWrapping = TextWrapping.Wrap, FontSize = 14 }, ok } }; DialogChrome.Apply(infoWin, Loc.T("dlg_portal_info"), sp); if (dlg.Tag is Action<bool> b1) b1(false); try { await infoWin.ShowDialog(dlg); } finally { if (dlg.Tag is Action<bool> b2) b2(true); } };
 
         closeBtn = MakeIconBtn("M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z", Loc.T("btn_close"));
         closeBtn.Click += (_, _) => dlg.Close();
@@ -268,7 +268,7 @@ public static class PortalManagerDialog
         {
             if (!SaveFormToCurrent() || current == null) return;
             connectBtn.IsEnabled = false;
-            SetStatus($"Verbinde mit {current.Name} …");
+            SetStatus($"Verbinde mit {current.Name} â€¦");
             try { await vm.ActivatePortalAsync(current); dlg.Close(); }
             catch (Exception ex) { SetStatus($"Fehler: {ex.Message}", error: true); UpdateButtonStates(); }
         };

@@ -5,7 +5,7 @@ namespace StalkerUI;
 
 public sealed partial class MainViewModel
 {
-    // ───────────── Langer EPG + EPG-Events (rechts neben der Kanalliste) ─────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Langer EPG + EPG-Events (rechts neben der Kanalliste) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     void OnListSelectionChanged()
     {
@@ -42,7 +42,7 @@ public sealed partial class MainViewModel
         }
 
         int idx = keep == null ? 0 : rows.FindIndex(r => r.Tag is EpgEvent ev && ev.Start == keep.Start);
-        EventPager.Load(rows, Math.Max(0, idx), 0);        // löst UpdateDetail() aus
+        EventPager.Load(rows, Math.Max(0, idx), 0);        // lÃ¶st UpdateDetail() aus
     }
 
     public void RefreshDetail()
@@ -84,7 +84,7 @@ public sealed partial class MainViewModel
     void RefreshListRows()
     {
         var now = DateTime.Now;
-        if (_hoverChannel != null) MarkHoverRow();      // Zeilen können neu aufgebaut worden sein
+        if (_hoverChannel != null) MarkHoverRow();      // Zeilen kÃ¶nnen neu aufgebaut worden sein
         foreach (var row in ChannelPager.AllRows)
         {
             if (row.Tag is not Channel c) continue;
@@ -103,13 +103,13 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>Lädt "jetzt/nächste" für alle Sender des Bouquets neu (solange die Kanalliste offen ist).</summary>
+    /// <summary>LÃ¤dt "jetzt/nÃ¤chste" fÃ¼r alle Sender des Bouquets neu (solange die Kanalliste offen ist).</summary>
     async Task RefreshBulkAsync()
     {
         if (!_epgPreloadComplete) return;
         _bulkBusy = true;
         try { if (AllMode) await LoadBulkEpgAllAsync(); else await LoadBulkEpgAsync(_bouquet); }
-        catch { /* beim nächsten Intervall erneut */ }
+        catch { /* beim nÃ¤chsten Intervall erneut */ }
         finally
         {
             _bulkBusy = false;
@@ -130,8 +130,8 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>
-    /// Enter bzw. Klick im TV-Bild: Steht der aktuelle Sender in keinem Bouquet, öffnet „Alle Kanäle“
-    /// (nur dort lässt er sich markieren), sonst die Kanalliste des Bouquets.
+    /// Enter bzw. Klick im TV-Bild: Steht der aktuelle Sender in keinem Bouquet, Ã¶ffnet â€žAlle KanÃ¤leâ€œ
+    /// (nur dort lÃ¤sst er sich markieren), sonst die Kanalliste des Bouquets.
     /// </summary>
     void OpenChannelListSmart()
     {
@@ -144,8 +144,8 @@ public sealed partial class MainViewModel
     {
         if (_bouquets.Count == 0) return;
 
-        InfoBarVisible = false;
-        AllMode = true;                                 // eigene Liste, das Bouquet bleibt unverändert
+        CloseInfoBar();
+        AllMode = true;                                 // eigene Liste, das Bouquet bleibt unverÃ¤ndert
         _detailChannel = null;
         BuildDetail(null, null);
         Mode = UiMode.ChannelList;
@@ -154,7 +154,7 @@ public sealed partial class MainViewModel
 
     void OpenChannelList()
     {
-        InfoBarVisible = false;
+        CloseInfoBar();
         AllMode = false;
         SelectBouquetOf(Current);      // Liste startet im Bouquet des aktuellen Senders
         _detailChannel = null;
@@ -199,6 +199,7 @@ public sealed partial class MainViewModel
     void BuildListRows(List<Channel> channels, Channel? select, int fallback, int? top = null)
     {
         var list = Sorted(channels);
+        if (_channelFilter.Length > 0) list = list.Where(c => c.Name.Contains(_channelFilter, StringComparison.OrdinalIgnoreCase)).ToList();
         var now = DateTime.Now;
         var rows = list.Select(c =>
         {
@@ -232,21 +233,9 @@ public sealed partial class MainViewModel
                 idx = list.FindIndex(c => ChannelKey.CleanKey(string.IsNullOrEmpty(c.RawName) ? c.Name : c.RawName) == selNameKey);
         }
         ChannelPager.Load(rows, idx >= 0 ? idx : fallback, top);
+        ListRowsChanged?.Invoke();
     }
-
-    async Task ChangeBouquetAsync(int delta)
-    {
-        if (_bouquets.Count == 0 || AllMode) return;
-        _bouquet = (_bouquet + delta + _bouquets.Count) % _bouquets.Count;
-        if (_bouquets[_bouquet].Ref != AllRef)
-        {
-            _settings.LastBouquet = _bouquets[_bouquet].Ref;
-            _settings.Save();
-        }
-        Raise(nameof(BouquetName)); Raise(nameof(SortText));
-        await ReloadListAsync(Current, 0, refreshEpg: true);   // laufender Sender markiert, falls im Bouquet
-    }
-
-    /// <summary>F2 (Grün) in der Kanalliste: Senderlisten neu laden (Playlist + Portal) (ersetzt die lokale Kopie).</summary>
+    public event Action? ListRowsChanged;
+    async Task ChangeBouquetAsync(int delta) { if (_bouquets.Count == 0 || AllMode) return; _channelFilter = ""; _bouquet = (_bouquet + delta + _bouquets.Count) % _bouquets.Count; if (_bouquets[_bouquet].Ref != AllRef) { _settings.LastBouquet = _bouquets[_bouquet].Ref; _settings.Save(); } Raise(nameof(BouquetName)); Raise(nameof(SortText)); RaiseFavMoveProps(); await ReloadListAsync(Current, 0, refreshEpg: true); }
     Task RefreshBouquetAsync() => ReloadChannelListsAsync();
 }

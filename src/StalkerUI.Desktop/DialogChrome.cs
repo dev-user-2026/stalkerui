@@ -20,14 +20,8 @@ public static class DialogChrome
         else
             win.SizeToContent = SizeToContent.Height;
 
-        win.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Escape)
-            {
-                e.Handled = true;
-                if (showClose) win.Close();
-            }
-        };
+        bool backEnabled = true;
+        win.AddHandler(InputElement.KeyDownEvent, (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; if (showClose && backEnabled) win.Close(); } }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
 
         var titleText = new TextBlock
         {
@@ -41,7 +35,7 @@ public static class DialogChrome
 
         var closeBtn = new Button
         {
-            Content = new Viewbox { Width = 18, Height = 18, Child = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M20,11H7.83L13.42,5.41L12,4L4,12L12,20L13.41,18.59L7.83,13H20V11Z"), Fill = Brushes.White, Stretch = Stretch.Uniform } },
+            Content = new Viewbox { Width = 18, Height = 18, Child = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M20,11H7.83L13.42,5.41L12,4L4,12L12,20L13.41,18.59L7.83,13H20V11Z"), Stretch = Stretch.Uniform } },
             Width = 42,
             Height = 46,
             Padding = new Thickness(0),
@@ -52,6 +46,8 @@ public static class DialogChrome
             VerticalContentAlignment = VerticalAlignment.Center
         };
         closeBtn.Click += (_, _) => win.Close();
+        void SetWinBack(bool en) { backEnabled = en; closeBtn.IsEnabled = en; closeBtn.Opacity = en ? 1.0 : 0.35; if (closeBtn.Content is Control c) c.Opacity = en ? 1.0 : 0.35; }
+        win.Tag = (Action<bool>)SetWinBack;
 
         var header = new Grid
         {

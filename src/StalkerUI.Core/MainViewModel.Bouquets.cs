@@ -4,10 +4,10 @@ namespace StalkerUI;
 
 public sealed partial class MainViewModel
 {
-    // ───────────── Bouquetliste (F5 / Klick auf den Kopf der Kanalliste) ─────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Bouquetliste (F5 / Klick auf den Kopf der Kanalliste) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     bool _pickerActive;
-    Channel? _pickerReturn;        // Markierung der Kanalliste vor dem Öffnen (zum Wiederherstellen)
+    Channel? _pickerReturn;        // Markierung der Kanalliste vor dem Ã–ffnen (zum Wiederherstellen)
 
     public bool BouquetPickerActive => _pickerActive;
 
@@ -39,7 +39,7 @@ public sealed partial class MainViewModel
         RaisePickerState();
     }
 
-    /// <summary>Bouquetliste schließen, ohne ein Bouquet zu wählen: die vorherige Kanalliste kommt zurück.</summary>
+    /// <summary>Bouquetliste schlieÃŸen, ohne ein Bouquet zu wÃ¤hlen: die vorherige Kanalliste kommt zurÃ¼ck.</summary>
     void CloseBouquetPicker()
     {
         _pickerActive = false;
@@ -49,7 +49,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>
-    /// Bouquet gewählt: dessen Kanalliste wird angezeigt, markiert ist der zuletzt gewählte Sender dieses Bouquets,
+    /// Bouquet gewÃ¤hlt: dessen Kanalliste wird angezeigt, markiert ist der zuletzt gewÃ¤hlte Sender dieses Bouquets,
     /// sonst der erste.
     /// </summary>
     void ChooseBouquet(int index)
@@ -86,7 +86,7 @@ public sealed partial class MainViewModel
             case Key.PageUp: ChannelPager.MovePage(-1); break;
             case Key.PageDown: ChannelPager.MovePage(1); break;
             case Key.Enter: if (ChannelPager.Selected?.Tag is int i) ChooseBouquet(i); break;
-            case Key.Escape: case Key.M: CloseBouquetPicker(); break;
+            case Key.Escape: case Key.Back: case Key.F5: case Key.M: CloseBouquetPicker(); break;
         }
     }
 }

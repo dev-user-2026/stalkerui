@@ -10,7 +10,7 @@ public partial class MainWindow : Window
 {
     readonly MainViewModel _vm = new();
     OverlayWindow? _overlay;
-    // Unter Linux/X11 übernimmt der Fenstermanager Position/Größe des Overlays oft erst nach dem Anzeigen
+    // Unter Linux/X11 Ã¼bernimmt der Fenstermanager Position/GrÃ¶ÃŸe des Overlays oft erst nach dem Anzeigen
     // (und das Hauptfenster meldet seine Position erst nach dem ersten Verschieben richtig):
     // deshalb wird das Overlay nach dem Start einige Sekunden lang nachsynchronisiert.
     readonly DispatcherTimer _syncTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
@@ -23,6 +23,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         RestoreWindowPlacement();
         DataContext = _vm;
+        _vm.ExitRequested += () => Close();
         _savePlacementTimer.Tick += (_, _) => { _savePlacementTimer.Stop(); if (_windowOpened) SaveWindowPlacement(); };
         PropertyChanged += (_, e) =>
         {
@@ -127,16 +128,15 @@ public partial class MainWindow : Window
                 Children = { formGrid, btnRow, statusBorder }
             };
             DialogChrome.Apply(dlg, Loc.T("dlg_sat_title"), body);
-            _vm.ModalDialogOpen = true; _overlay?.Hide();
+            _vm.ModalDialogOpen = true;
             var tcs = new TaskCompletionSource();
-            dlg.Closed += (_, _) => { _vm.ModalDialogOpen = false; this.Activate(); if (_overlay != null) { _overlay.Show(this); SyncOverlay(force: true); _overlay.Activate(); } _vm.ReopenMainMenu(); tcs.TrySetResult(); };
+            dlg.Closed += (_, _) => { _vm.ModalDialogOpen = false; this.Activate(); if (_overlay != null) { SyncOverlay(force: true); } _vm.ReopenMainMenu(); tcs.TrySetResult(); };
             dlg.Show(this);
             await tcs.Task;
         };
         _vm.MergeModalWorkRequested += async work =>
         {
             _vm.ModalDialogOpen = true;
-            _overlay?.Hide();
             var dlg = new Window
             {
                 Title = _vm.MergeProgressTitle,
@@ -194,20 +194,15 @@ public partial class MainWindow : Window
                 _vm.PropertyChanged -= OnProp;
                 _vm.ModalDialogOpen = false;
                 this.Activate();
-                if (_overlay != null)
-                {
-                    _overlay.Show(this);
-                    SyncOverlay(force: true);
-                    _overlay.Activate();
-                }
+                if (_overlay != null) { SyncOverlay(force: true); }
             }
         };
-        _vm.CentralPlaylistRequested += async () => { _vm.ModalDialogOpen = true; _overlay?.Hide(); try { var p = await AvaloniaFilePicker.PickFilePathAsync(this, Loc.T("dlg_central_m3u"), File.Exists(AppPaths.PlaylistFile) ? AppPaths.PlaylistFile : AppPaths.DataDirectory, "*.m3u", "*.m3u8"); if (!string.IsNullOrEmpty(p) && Playlist.Parse(File.ReadAllText(p)).Count > 0) { Directory.CreateDirectory(AppPaths.DataDirectory); File.Copy(p, AppPaths.PlaylistFile, true); await _vm.ReloadChannelListsAsync(); } } finally { _vm.ModalDialogOpen = false; Activate(); if (_overlay != null) { _overlay.Show(this); SyncOverlay(true); _overlay.Activate(); } _vm.ReopenMainMenu(); } };
-        _vm.AddLanguageRequested += async () => { _vm.ModalDialogOpen = true; _overlay?.Hide(); try { var lang = await LanguageAddDialog.ShowAsync(this); if (lang != null) { _vm.Settings.Language = lang.Iso2; _vm.Settings.Save(); Loc.SetLanguage(lang.Iso2); } } finally { _vm.ModalDialogOpen = false; Activate(); if (_overlay != null) { _overlay.Show(this); SyncOverlay(true); _overlay.Activate(); } _vm.ReopenMainMenu(); } };
-        _vm.PortalManagerRequested += async () => { _vm.ModalDialogOpen = true; _overlay?.Hide(); try { await PortalManagerDialog.ShowAsync(this, _vm); } finally { _vm.ModalDialogOpen = false; this.Activate(); if (_overlay != null) { _overlay.Show(this); SyncOverlay(force: true); _overlay.Activate(); } _vm.ReopenMainMenu(); } };
+        _vm.CentralPlaylistRequested += async () => { _vm.ModalDialogOpen = true; try { var p = await AvaloniaFilePicker.PickFilePathAsync(this, Loc.T("dlg_central_m3u"), File.Exists(AppPaths.PlaylistFile) ? AppPaths.PlaylistFile : AppPaths.DataDirectory, "*.m3u", "*.m3u8"); if (!string.IsNullOrEmpty(p) && Playlist.Parse(File.ReadAllText(p)).Count > 0) { Directory.CreateDirectory(AppPaths.DataDirectory); File.Copy(p, AppPaths.PlaylistFile, true); await _vm.ReloadChannelListsAsync(); } } finally { _vm.ModalDialogOpen = false; Activate(); if (_overlay != null) { SyncOverlay(true); } _vm.ReopenMainMenu(); } };
+        _vm.AddLanguageRequested += async () => { _vm.ModalDialogOpen = true; try { var lang = await LanguageAddDialog.ShowAsync(this); if (lang != null) { _vm.Settings.Language = lang.Iso2; _vm.Settings.Save(); Loc.SetLanguage(lang.Iso2); } } finally { _vm.ModalDialogOpen = false; Activate(); if (_overlay != null) { SyncOverlay(true); } _vm.ReopenMainMenu(); } };
+        _vm.PortalManagerRequested += async () => { _vm.ModalDialogOpen = true; try { await PortalManagerDialog.ShowAsync(this, _vm); } finally { _vm.ModalDialogOpen = false; this.Activate(); if (_overlay != null) { SyncOverlay(force: true); } _vm.ReopenMainMenu(); } };
         _vm.ConnectionDialogRequested += async settings =>
         {
-            // Overlay ausblenden, sonst könnte es den modalen Dialog verdecken
+            // Overlay ausblenden, sonst kÃ¶nnte es den modalen Dialog verdecken
             _overlay?.Hide();
             var dialog = new ConnectionDialog(settings);
             var result = await dialog.ShowDialog<ConnectionSettings?>(this);
@@ -224,11 +219,13 @@ public partial class MainWindow : Window
 
         AddHandler(KeyDownEvent, OnKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel | Avalonia.Interactivity.RoutingStrategies.Bubble);
         // Klicks, die im Hauptfenster statt im Overlay ankommen (z. B. Debian/X11, wenn das Overlay keine
-        // Mauseingaben bekommt): dieselben Aktionen wie im Overlay – Klick = Kanalliste, Doppelklick = Vollbild,
-        // Rechtsklick = Info/EPG, Mittelklick = Menü (jeweils im TV-Bild)
+        // Mauseingaben bekommt): dieselben Aktionen wie im Overlay â€“ Klick = Kanalliste, Doppelklick = Vollbild,
+        // Rechtsklick = Info/EPG, Mittelklick = MenÃ¼ (jeweils im TV-Bild)
         PointerPressed += (_, e) =>
         {
             if (_vm.ModalDialogOpen || e.Source is TextBox) return;
+            if (_vm.Mode == UiMode.Menu || _vm.FavMoveMode) { e.Handled = true; return; }
+            if (_vm.Mode != UiMode.Tv) { if (e.GetCurrentPoint(this).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed) _vm.CloseCurrentView(); e.Handled = true; return; }
             _vm.NotifyMouseActivity();
             var kind = e.GetCurrentPoint(this).Properties.PointerUpdateKind;
 
@@ -259,7 +256,7 @@ public partial class MainWindow : Window
         };
         PointerWheelChanged += (_, e) =>
         {
-            _vm.WheelVolume(e.Delta.Y);   // Ereignisse im Hauptfenster liegen außerhalb der Oberfläche
+            _vm.WheelVolume(e.Delta.Y);   // Ereignisse im Hauptfenster liegen auÃŸerhalb der OberflÃ¤che
             e.Handled = true;
         };
         PositionChanged += (_, _) => { TrackNormalPlacement(); SyncOverlay(); if (_windowOpened) { _savePlacementTimer.Stop(); _savePlacementTimer.Start(); } };
@@ -278,7 +275,7 @@ public partial class MainWindow : Window
         Closing += (_, _) => SaveWindowPlacement(); Closed += (_, _) => _vm.Dispose();
     }
 
-    /// <summary>Legt den VideoView an; bei einem Fehler läuft die App ohne Videobild weiter (error.log).</summary>
+    /// <summary>Legt den VideoView an; bei einem Fehler lÃ¤uft die App ohne Videobild weiter (error.log).</summary>
     void AttachVideo()
     {
         // libmpv: eigenes OpenGL-Control (kein natives Fenster)
@@ -301,7 +298,7 @@ public partial class MainWindow : Window
         }
 
         var player = _vm.MediaPlayer;
-        if (player == null) return;          // Video-Player nicht verfügbar
+        if (player == null) return;          // Video-Player nicht verfÃ¼gbar
 
         VideoView? view = null;
         try
@@ -340,7 +337,7 @@ public partial class MainWindow : Window
         _syncTimer.Start();
     }
 
-    /// <summary>Hält das Overlay-Fenster deckungsgleich über dem Videobereich.</summary>
+    /// <summary>HÃ¤lt das Overlay-Fenster deckungsgleich Ã¼ber dem Videobereich.</summary>
     void SyncOverlay(bool force = false)
     {
         if (_overlay == null) return;
@@ -354,8 +351,8 @@ public partial class MainWindow : Window
         if (!TryGetX11Origin(out origin))
             origin = RootGrid.PointToScreen(new Point(0, 0));
 
-        // Mit dem tatsächlichen Zustand des Overlays vergleichen, nicht mit dem zuletzt gesetzten Wert:
-        // ein vom Fenstermanager ignorierter Wert würde sonst nie erneut gesetzt.
+        // Mit dem tatsÃ¤chlichen Zustand des Overlays vergleichen, nicht mit dem zuletzt gesetzten Wert:
+        // ein vom Fenstermanager ignorierter Wert wÃ¼rde sonst nie erneut gesetzt.
         var pos = _overlay.Position;
         if (force || Math.Abs(pos.X - origin.X) > 1 || Math.Abs(pos.Y - origin.Y) > 1)
             _overlay.Position = origin;
@@ -393,7 +390,7 @@ SnapshotHelper.SaveSnapshot(RootGrid, _overlay is { IsVisible: true, Content: Vi
         if (e.Key == Key.F11)
             ToggleFullscreen();
         else
-            _vm.OnKey(e.Key);
+            _vm.OnKey(e.Key, e.KeyModifiers);
         e.Handled = true;
     }
     PixelPoint? _lastNormalPos;

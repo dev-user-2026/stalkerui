@@ -27,11 +27,11 @@ public static class AvaloniaFilePicker
         var tcs = new TaskCompletionSource<string?>();
         if (top is Window owner)
         {
+            MobileDialogs.SetBackEnabled(owner, false); if (owner.Tag is Action<bool> sb1) sb1(false);
             var dlg = new Window { Title = title, Width = 860, Height = 520, CanResize = false, ShowInTaskbar = false, SystemDecorations = SystemDecorations.None, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White };
             dlg.Content = MobileDialogs.BuildWindowFrame(title, BuildUi(initialPath, patterns, s => { tcs.TrySetResult(s); dlg.Close(); }), () => { tcs.TrySetResult(null); dlg.Close(); });
             dlg.Closed += (_, _) => tcs.TrySetResult(null);
-            await dlg.ShowDialog(owner);
-            return await tcs.Task;
+            try { await dlg.ShowDialog(owner); } finally { MobileDialogs.SetBackEnabled(owner, true); if (owner.Tag is Action<bool> sb2) sb2(true); } return await tcs.Task;
         }
         if (top?.Content is Panel rootPanel)
         {

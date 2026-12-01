@@ -9,14 +9,14 @@ using Avalonia.Media;
 namespace StalkerUI;
 
 /// <summary>
-/// Hauptansicht für Einzelansicht-Plattformen (Android): Hintergrund, Videobild und die Neutrino-Oberfläche
-/// liegen in einem einzigen Fenster übereinander. Die Oberfläche hat eine feste Designgröße (1280×720) und wird
-/// per Viewbox auf den Bildschirm skaliert. Bedienung per Touch: Tippen = Kanalliste, lange drücken = Info/EPG,
-/// Tastenleiste unten (erscheint bei Berührung) ersetzt die Tastatur.
+/// Hauptansicht fÃ¼r Einzelansicht-Plattformen (Android): Hintergrund, Videobild und die Neutrino-OberflÃ¤che
+/// liegen in einem einzigen Fenster Ã¼bereinander. Die OberflÃ¤che hat eine feste DesigngrÃ¶ÃŸe (1280Ã—720) und wird
+/// per Viewbox auf den Bildschirm skaliert. Bedienung per Touch: Tippen = Kanalliste, lange drÃ¼cken = Info/EPG,
+/// Tastenleiste unten (erscheint bei BerÃ¼hrung) ersetzt die Tastatur.
 /// </summary>
 public sealed class MobileMainView : UserControl
 {
-    /// <summary>Die aktuelle Ansicht (für die Zurück-Taste der Activity).</summary>
+    /// <summary>Die aktuelle Ansicht (fÃ¼r die ZurÃ¼ck-Taste der Activity).</summary>
     public static MobileMainView? Current { get; private set; }
 
     readonly MainViewModel _vm = new();
@@ -30,10 +30,11 @@ public sealed class MobileMainView : UserControl
         Current = this;
         Focusable = true;
         DataContext = _vm;
+        _vm.ExitRequested += () => exit?.Invoke();
 
         var root = new Grid { Background = Brushes.Black };
 
-        // Hintergrund (wie beim Desktop, solange kein Video läuft)
+        // Hintergrund (wie beim Desktop, solange kein Video lÃ¤uft)
         var backdrop = new Border
         {
             Background = new LinearGradientBrush
@@ -54,7 +55,7 @@ public sealed class MobileMainView : UserControl
         };
         root.Children.Add(backdrop);
 
-        // Videobild (per Software gerendert, damit die Oberfläche direkt darüber liegen kann)
+        // Videobild (per Software gerendert, damit die OberflÃ¤che direkt darÃ¼ber liegen kann)
         if (_vm.MediaPlayer is { } player)
         {
             try { root.Children.Add(new SoftwareVideoView(player)); }
@@ -65,12 +66,12 @@ public sealed class MobileMainView : UserControl
             }
         }
 
-        // Oberfläche in fester Designgröße, auf den Bildschirm skaliert
+        // OberflÃ¤che in fester DesigngrÃ¶ÃŸe, auf den Bildschirm skaliert
         _overlay = new OverlayView(_vm) { Width = 1280, Height = 720 };
         _overlay.SetTouchMode(true);
         root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = _overlay });
 
-        // Verbindungsdialog als Panel über allem
+        // Verbindungsdialog als Panel Ã¼ber allem
         _dialogScroll = new ScrollViewer { VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
         _dialogHost = new Grid
         {
@@ -96,20 +97,20 @@ public sealed class MobileMainView : UserControl
         _vm.ConnectionDialogRequested += ShowConnectionDialog;
         WireMobileDialogs();
 
-        // Eingabegerät erkennen: Maus (z. B. Android-PC) = Hover wie am Desktop, Finger/Stift = Schaltflächen immer sichtbar
+        // EingabegerÃ¤t erkennen: Maus (z. B. Android-PC) = Hover wie am Desktop, Finger/Stift = SchaltflÃ¤chen immer sichtbar
         void DetectPointer(object? s, PointerEventArgs e) => _overlay.SetTouchMode(e.Pointer.Type != PointerType.Mouse);
         AddHandler(PointerMovedEvent, DetectPointer, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerPressedEvent, DetectPointer, RoutingStrategies.Tunnel, handledEventsToo: true);
 
-        // Hardware-Tastatur/Fernbedienung (z. B. Android TV); nicht während der Texteingabe im Dialog
+        // Hardware-Tastatur/Fernbedienung (z. B. Android TV); nicht wÃ¤hrend der Texteingabe im Dialog
         KeyDown += (_, e) =>
         {
             if (_dialogHost.IsVisible || e.Source is TextBox) return;
-            _vm.OnKey(e.Key);
+            _vm.OnKey(e.Key, e.KeyModifiers);
             e.Handled = true;
         };
 
-        // Lange drücken = rechte Maustaste (Info, bei Info: EPG)
+        // Lange drÃ¼cken = rechte Maustaste (Info, bei Info: EPG)
         AddHandler(Gestures.HoldingEvent, (object? _, HoldingRoutedEventArgs e) =>
         {
             if (e.HoldingState != HoldingState.Started || _dialogHost.IsVisible) return;
@@ -165,7 +166,7 @@ public sealed class MobileMainView : UserControl
         _dialogHost.IsVisible = true;
     }
 
-    /// <summary>Zurück-Taste von Android. <c>true</c> = behandelt; sonst darf die Activity die App schließen.</summary>
+    /// <summary>ZurÃ¼ck-Taste von Android. <c>true</c> = behandelt; sonst darf die Activity die App schlieÃŸen.</summary>
     Avalonia.Controls.Control? _activeMobileModal;
 
     void ShowMobileModal(Avalonia.Controls.Control modal)

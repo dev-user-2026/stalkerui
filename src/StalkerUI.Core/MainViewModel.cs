@@ -8,7 +8,7 @@ public enum UiMode { Tv, ChannelList, Menu, Epg }
 public sealed partial class MainViewModel : ViewModelBase, IDisposable
 {
 
-    const string AllRef = "ALL";                                   // virtuelles Bouquet mit allen Kanälen (alle Sender der Playlist)
+    const string AllRef = "ALL";                                   // virtuelles Bouquet mit allen KanÃ¤len (alle Sender der Playlist)
 
     static readonly string[] InfoProps =
     {
@@ -38,7 +38,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
 
     // Video (LibVLC / libmpv)
     IVideoPlayer? _video;
-    string? _backendNote;                                  // Hinweis, wenn das gewählte Video-Backend nicht startet
+    string? _backendNote;                                  // Hinweis, wenn das gewÃ¤hlte Video-Backend nicht startet
     string? _videoError;
     Avalonia.Media.IBrush _panelBrush = Avalonia.Media.Brushes.Transparent;
     Avalonia.Media.IBrush _headerBrush = Avalonia.Media.Brushes.Transparent;
@@ -63,6 +63,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     readonly DispatcherTimer _zapTimer = new() { Interval = TimeSpan.FromMilliseconds(350) };
     readonly DispatcherTimer _listTimer = new() { Interval = TimeSpan.FromSeconds(15) };
 
+    public event Action? ExitRequested;
     public event Action<ConnectionSettings>? ConnectionDialogRequested;
 
     public Pager ChannelPager { get; } = new(18);
@@ -98,7 +99,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         _zapTimer.Tick += async (_, _) => await SendZapAsync();
         _listTimer.Tick += (_, _) => { _listTimer.Stop(); if (Mode == UiMode.ChannelList && Current != null) Mode = UiMode.Tv; };
         var startSettings = ConnectionSettings.Load();
-        Loc.SetLanguage(startSettings.Language);   // vor der ersten Meldung/Oberfläche
+        Loc.SetLanguage(startSettings.Language);   // vor der ersten Meldung/OberflÃ¤che
 
         // Video-Backend: libmpv (Prototyp, nur Desktop) oder LibVLC; startet mpv nicht, wird LibVLC verwendet
         IVideoPlayer? player = null;
@@ -121,7 +122,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             _video.VideoStarted += () => Dispatcher.UIThread.Post(OnVideoStarted);
             _video.AudioStalled += () => Dispatcher.UIThread.Post(() =>
             {
-                SetPhaseHint("Bild ohne Ton → MAC-Wechsel …");
+                SetPhaseHint("Bild ohne Ton â†’ MAC-Wechsel â€¦");
                 OnStreamError();
             });
         }
@@ -134,7 +135,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         };
         _hintTimer.Start();                       // beim Start kurz sichtbar
 
-        Loc.SetLanguage(ConnectionSettings.Load().Language);   // vor dem Aufbau der Oberfläche
+        Loc.SetLanguage(ConnectionSettings.Load().Language);   // vor dem Aufbau der OberflÃ¤che
         Loc.Changed += OnLanguageChanged;
 
         UpdateBrushes();
