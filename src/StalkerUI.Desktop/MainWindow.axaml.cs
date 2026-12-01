@@ -267,6 +267,7 @@ public partial class MainWindow : Window
         {
             ApplySavedWindowState();
             _windowOpened = true;
+            _openedUtc = DateTime.UtcNow;
             AttachVideo();
             ShowOverlay();
             Focus();
@@ -378,6 +379,7 @@ public partial class MainWindow : Window
     void ToggleFullscreen() =>
         WindowState = WindowState == WindowState.FullScreen ? WindowState.Normal : WindowState.FullScreen;
 
+    DateTime _openedUtc = DateTime.MinValue;
     void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.F12)
