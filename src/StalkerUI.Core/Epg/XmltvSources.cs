@@ -44,6 +44,7 @@ public static class XmltvSources
         }
 
         foreach (var u in BuiltIn) Add(u, false);
+        if (PortalStore.GetActivePortal(ConnectionSettings.Load()) is { EpgUrl.Length: > 0 } ap) Add(ap.EpgUrl, false);
         foreach (var u in Playlist.EpgUrls()) Add(u, false);
 
         try
