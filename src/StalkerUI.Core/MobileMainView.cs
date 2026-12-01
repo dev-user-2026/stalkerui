@@ -198,6 +198,7 @@ public sealed class MobileMainView : UserControl
             ShowMobileModal(MobileDialogs.CreateSatImportOverlay(_vm, ShowMobileModal, () => CloseMobileModal(reopenMenu: true)));
         _vm.PortalManagerRequested += () =>
             ShowMobileModal(MobileDialogs.CreatePortalManagerOverlay(_vm, () => CloseMobileModal(reopenMenu: true)));
+        _vm.PortalSwitchDialogRequested += () => ShowMobileModal(MobileDialogs.CreatePortalSwitchOverlay(_vm, () => CloseMobileModal(reopenMenu: false)));
         _vm.CentralPlaylistRequested += async () =>
         {
             _vm.ModalDialogOpen = true;

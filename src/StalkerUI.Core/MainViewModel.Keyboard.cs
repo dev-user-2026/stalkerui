@@ -62,7 +62,6 @@ public sealed partial class MainViewModel
         }
         switch (k)
         {
-            case Key.F5: ToggleBouquetPicker(); break;
             case Key.Up: if (ctrl && IsFavoritesBouquet) MoveFavorite(-1); else ChannelPager.Move(-1); break;
             case Key.Down: if (ctrl && IsFavoritesBouquet) MoveFavorite(+1); else ChannelPager.Move(1); break;
             case Key.PageUp: ChannelPager.MovePage(-1); break;

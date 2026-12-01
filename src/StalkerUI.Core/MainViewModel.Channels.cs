@@ -269,7 +269,7 @@ public sealed partial class MainViewModel
         _extraPortal = null;
         _extraIndex = null;
         _stalkerBouquets = _bouquets.Where(b => b.Ref != FavRef && b.Ref != AllRef && !b.Ref.StartsWith(SatPrefix)).ToList();
-        BuildSatBouquetsFrom(OpenAtvImporter.LoadSaved());
+        if (!string.IsNullOrEmpty(PortalStore.GetEffectivePlaylistPath()) && File.Exists(PortalStore.GetEffectivePlaylistPath())) BuildSatBouquetsFrom(OpenAtvImporter.LoadSaved()); else _satBouquets.Clear();
         ChannelBuilder.LinkEpg(_services.Values.SelectMany(l => l));
         if (EpgFullStore.Load(_settings) is { } cachedEpg && cachedEpg.PortalEvents.Count > 0)
             ApplyFullStoreToChannels(cachedEpg, all);

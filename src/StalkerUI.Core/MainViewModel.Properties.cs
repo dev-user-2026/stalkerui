@@ -241,7 +241,19 @@ public sealed partial class MainViewModel
     public string RemainingText => NowEvent is { } n
         ? $"+{Math.Max(0, (int)Math.Ceiling((n.End - DateTime.Now).TotalMinutes))} min" : "";
 
-    public string ActivePortalDisplayName => PortalStore.GetActivePortal(_settings)?.Name ?? (_portalText.Length > 0 ? _portalText : _settings.PortalHost.Host); public string BouquetName => _favMoveMode ? Loc.T("fav_move_mode") : _pickerActive ? (_satMode ? "Sat-Bouquets  ⇄" : $"{ActivePortalDisplayName}  ⇄") : _allMode ? Loc.T("bouquet_all") : _bouquets.Count > 0 ? _bouquets[_bouquet].Name : "–";
+    public string ActivePortalDisplayName => PortalStore.GetActivePortal(_settings)?.Name ?? (_portalText.Length > 0 ? _portalText : _settings.PortalHost.Host);
+    public string BouquetName
+    {
+        get
+        {
+            var world = _satMode ? "Sat-Bouquets" : ActivePortalDisplayName;
+            var coreName = _favMoveMode ? Loc.T("fav_move_mode")
+                : _pickerActive ? $"{world}  ⇄"
+                : _allMode ? $"{world} · {Loc.T("bouquet_all")}"
+                : _bouquets.Count > 0 ? $"{world} · {_bouquets[_bouquet].Name}" : world;
+            return coreName + (_channelFilter.Length > 0 ? $"  [{_channelFilter}]" : "");
+        }
+    }
     public string SortText => ViewingAll ? "A–Z" : _sortByName ? Loc.T("opt_name") : Loc.T("opt_number");
     public string EpgChannelName => _epgChannel == null ? ""
         : _epgChannel.Number > 0 ? $"{_epgChannel.Number}  {_epgChannel.Name}" : _epgChannel.Name;

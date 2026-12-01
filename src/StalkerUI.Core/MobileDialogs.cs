@@ -140,7 +140,37 @@ public static class MobileDialogs
         return BuildChrome(Loc.T("dlg_sat_title"), body, close);
     }
 
-    public static Control CreatePortalManagerOverlay(MainViewModel vm, Action close)
+        public static Control CreatePortalSwitchOverlay(MainViewModel vm, Action close)
+    {
+        var activeUrl = vm.Settings.PortalUrl.Trim().TrimEnd('/');
+        var others = PortalStore.LoadAll(vm.Settings)
+            .Where(p => !p.PortalUrl.Trim().TrimEnd('/').Equals(activeUrl, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var listBox = new ListBox { MaxHeight = 260, MinWidth = 360, Background = SolidColorBrush.Parse("#FF0F172A"), Foreground = Brushes.White };
+        foreach (var p in others)
+        {
+            int macCount = (p.MacsText ?? "").Split('\n').Count(l => l.Trim().Contains(':'));
+            listBox.Items.Add(new ListBoxItem { Content = $"{p.Name}  ({macCount} MAC)", Tag = p });
+        }
+        if (listBox.Items.Count > 0) listBox.SelectedIndex = 0;
+
+        async Task StartChosen()
+        {
+            if (listBox.SelectedItem is ListBoxItem { Tag: PortalProfile chosen })
+            {
+                close();
+                await vm.ActivatePortalAsync(chosen);
+            }
+        }
+        listBox.DoubleTapped += async (_, _) => await StartChosen();
+        listBox.KeyDown += async (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; await StartChosen(); } };
+
+        var body = new StackPanel { Margin = new Thickness(18), Spacing = 10, Children = { listBox } };
+        var chrome = BuildChrome("Portal wechseln", body, close);
+        chrome.AttachedToVisualTree += (_, _) => Dispatcher.UIThread.Post(() => listBox.Focus(), DispatcherPriority.Input);
+        return chrome;
+    }
+public static Control CreatePortalManagerOverlay(MainViewModel vm, Action close)
     {
         var portals = PortalStore.LoadAll(vm.Settings);
         var listBox = new ListBox { MaxHeight = 200, Background = SolidColorBrush.Parse("#FF0F172A"), Foreground = Brushes.White };
