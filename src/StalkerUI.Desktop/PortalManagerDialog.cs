@@ -141,12 +141,13 @@ public static class PortalManagerDialog
 
         listBox.SelectionChanged += (_, _) => { if (!loadingFields && listBox.SelectedItem is ListBoxItem { Tag: PortalProfile p }) { LoadToForm(p); SetStatus(""); } };
 
-        Button MakeActionBtn(string keyLabel, string pathData, string tip) => new Button
+        Button MakeActionBtn(string dotColor, string keyLabel, string pathData, string tip) => new Button
         {
             Height = 42, Padding = new Thickness(12, 0), Background = SolidColorBrush.Parse("#22FFFFFF"), BorderBrush = SolidColorBrush.Parse("#44FFFFFF"), BorderThickness = new Thickness(1),
             HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, [ToolTip.TipProperty] = tip,
             Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center, Children = {
-                new TextBlock { Text = keyLabel, FontSize = 13, FontWeight = FontWeight.Bold, Foreground = SolidColorBrush.Parse("#FF9DB7E0"), VerticalAlignment = VerticalAlignment.Center },
+                new Avalonia.Controls.Shapes.Ellipse { Width = 10, Height = 10, Fill = SolidColorBrush.Parse(dotColor), VerticalAlignment = VerticalAlignment.Center },
+                new TextBlock { Text = keyLabel, FontSize = 14, FontWeight = FontWeight.Bold, Foreground = SolidColorBrush.Parse("#FF9DB7E0"), VerticalAlignment = VerticalAlignment.Center },
                 new Viewbox { Width = 16, Height = 16, Child = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse(pathData), Fill = Brushes.White, Stretch = Stretch.Uniform } }
             } }
         };
@@ -226,13 +227,13 @@ public static class PortalManagerDialog
             catch (Exception ex) { SetStatus($"Fehler: {ex.Message}", error: true); UpdateButtonStates(); }
         }
 
-        infoBtn = MakeActionBtn("F1 / I", "M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z", $"{Loc.T("dlg_portal_info")} (F1 / I)");
+        infoBtn = MakeActionBtn("#FFE53935", "F1 / I", "M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z", $"{Loc.T("dlg_portal_info")} (F1 / I)");
         infoBtn.Click += async (_, _) => await DoInfoAsync();
-        newBtn = MakeActionBtn("F2 / +", "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z", $"{Loc.T("tip_new_portal")} (F2 / +)");
+        newBtn = MakeActionBtn("#FF43A047", "F2 / +", "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z", $"{Loc.T("tip_new_portal")} (F2 / +)");
         newBtn.Click += async (_, _) => await DoNewPortalAsync();
-        delBtn = MakeActionBtn("F3 / Entf", "M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z", $"{Loc.T("tip_del_portal")} (F3 / Entf)");
+        delBtn = MakeActionBtn("#FFFDD835", "F3 / Entf", "M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z", $"{Loc.T("tip_del_portal")} (F3 / Entf)");
         delBtn.Click += (_, _) => DoDeletePortal();
-        connectBtn = MakeActionBtn("F4 / Enter", "M8,5.14V19.14L19,12.14L8,5.14Z", $"{Loc.T("tip_connect_portal")} (F4 / Enter)");
+        connectBtn = MakeActionBtn("#FF1E88E5", "F4 / Enter", "M8,5.14V19.14L19,12.14L8,5.14Z", $"{Loc.T("tip_connect_portal")} (F4 / Enter)");
         connectBtn.Click += async (_, _) => await DoConnectPortalAsync();
 
         listBox.KeyDown += async (_, e) => { if (e.Key == Key.Enter && connectBtn != null && connectBtn.IsEnabled) { e.Handled = true; await DoConnectPortalAsync(); } };
