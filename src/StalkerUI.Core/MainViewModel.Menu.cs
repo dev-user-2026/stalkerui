@@ -76,7 +76,7 @@ public sealed partial class MainViewModel
             ?? _settings.PortalHost.Host;
         return new()
         {
-            new Row { Left = "1", Title = Loc.T("menu_settings"), Right = "›", Action = () => PushMenu("menu_settings", SettingsRows) },
+            new Row { Left = "1", Title = Loc.T("menu_settings"), Right = "\u203A", Action = () => PushMenu("menu_settings", SettingsRows) },
             new Row { Left = "2", Title = Loc.T("menu_portals"), Right = $"{activeName} ›", Action = () => { SaveMenuSelection(); CloseMenu(); PortalManagerRequested?.Invoke(); } },
             new Row { Left = "3", Title = Loc.T("menu_central_playlist"), Right = File.Exists(AppPaths.PlaylistFile) ? Loc.T("fmt_entries", Playlist.Parse(File.ReadAllText(AppPaths.PlaylistFile)).Count) + " ›" : "Keine ›", Action = () => { SaveMenuSelection(); CloseMenu(); CentralPlaylistRequested?.Invoke(); } },
             new Row { Left = "4", Title = Loc.T("menu_update_all_epg"), Action = () => { CloseMenu(); _ = UpdateAllPortalsEpgAsync(); } },
@@ -88,7 +88,7 @@ public sealed partial class MainViewModel
                 Action = () => { CloseMenu(); _ = ReloadChannelListsAsync(); },
             },
             new Row { Left = "7", Title = Loc.T("menu_sat_import"), Right = _satBouquets.Count > 0 ? $"{_satBouquets.Count} Bouquets" : "", Action = () => { SaveMenuSelection(); CloseMenu(); SatImportDialogRequested?.Invoke(); } },
-            new Row { Left = "8", Title = Loc.T("menu_keys"), Right = "�", Action = () => PushMenu("menu_keys", KeyRows) },
+            new Row { Left = "8", Title = Loc.T("menu_keys"), Right = "\u203A", Action = () => PushMenu("menu_keys", KeyRows) },
             new Row { Left = "9", Title = Loc.T("menu_version"), Right = AppInfo.Version },
         };
     }
@@ -200,7 +200,7 @@ public sealed partial class MainViewModel
             Raise(nameof(SortText));
         }),
         LanguageRow("6"),
-        new Row { Left = "9", Title = Loc.T("menu_add_language"), Right = "›", Action = () => { SaveMenuSelection(); CloseMenu(); AddLanguageRequested?.Invoke(); } },
+        new Row { Left = "9", Title = Loc.T("menu_add_language"), Right = "\u203A", Action = () => { SaveMenuSelection(); CloseMenu(); AddLanguageRequested?.Invoke(); } },
     }.Concat(OperatingSystem.IsAndroid() ? new[] { AudioOutputRow("7") } : new[] { VideoBackendRow("7") }).ToList();
 
     List<Row> InfoRows()
