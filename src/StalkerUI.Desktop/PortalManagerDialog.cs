@@ -223,7 +223,7 @@ public static class PortalManagerDialog
             if (connectBtn == null || !connectBtn.IsEnabled || current == null || subDialogOpen) return;
             connectBtn.IsEnabled = false;
             SetStatus($"Verbinde mit {current.Name} …");
-            try { await vm.ActivatePortalAsync(current); dlg.Close(); }
+            var chosen = current; dlg.Close(); try { await vm.ActivatePortalAsync(chosen); }
             catch (Exception ex) { SetStatus($"Fehler: {ex.Message}", error: true); UpdateButtonStates(); }
         }
 
@@ -270,6 +270,6 @@ public static class PortalManagerDialog
         RefreshList(current);
         LoadToForm(current);
         dlg.Opened += (_, _) => { dlg.Activate(); Dispatcher.UIThread.Post(() => { listBox.Focus(); if (listBox.SelectedIndex >= 0) listBox.ContainerFromIndex(listBox.SelectedIndex)?.Focus(); }, DispatcherPriority.Input); };
-        var tcs = new TaskCompletionSource(); dlg.Closed += (_, _) => tcs.TrySetResult(); dlg.Show(owner); return tcs.Task;
+        return dlg.ShowDialog(owner);
     }
 }

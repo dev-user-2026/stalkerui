@@ -21,7 +21,7 @@ public static class DialogChrome
             win.SizeToContent = SizeToContent.Height;
 
         bool backEnabled = true;
-        win.AddHandler(InputElement.KeyDownEvent, (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; if (showClose && backEnabled) win.Close(); } }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        win.AddHandler(InputElement.KeyDownEvent, (_, e) => { if (e.Key is Key.Escape or Key.Back) { e.Handled = true; if (showClose && backEnabled) win.Close(); } }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
 
         var titleText = new TextBlock
         {
