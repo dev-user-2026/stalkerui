@@ -4,10 +4,10 @@ namespace StalkerUI;
 
 public sealed partial class MainViewModel
 {
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Bouquetliste (F5 / Klick auf den Kopf der Kanalliste) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ───────────── Bouquetliste (F5 / Klick auf den Kopf der Kanalliste) ─────────────
 
     bool _pickerActive;
-    Channel? _pickerReturn;        // Markierung der Kanalliste vor dem Ã–ffnen (zum Wiederherstellen)
+    Channel? _pickerReturn;        // Markierung der Kanalliste vor dem Öffnen (zum Wiederherstellen)
 
     public bool BouquetPickerActive => _pickerActive;
 
@@ -39,7 +39,7 @@ public sealed partial class MainViewModel
         RaisePickerState();
     }
 
-    /// <summary>Bouquetliste schlieÃŸen, ohne ein Bouquet zu wÃ¤hlen: die vorherige Kanalliste kommt zurÃ¼ck.</summary>
+    /// <summary>Bouquetliste schließen, ohne ein Bouquet zu wählen: die vorherige Kanalliste kommt zurück.</summary>
     void CloseBouquetPicker()
     {
         _pickerActive = false;
@@ -49,7 +49,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>
-    /// Bouquet gewÃ¤hlt: dessen Kanalliste wird angezeigt, markiert ist der zuletzt gewÃ¤hlte Sender dieses Bouquets,
+    /// Bouquet gewählt: dessen Kanalliste wird angezeigt, markiert ist der zuletzt gewählte Sender dieses Bouquets,
     /// sonst der erste.
     /// </summary>
     void ChooseBouquet(int index)

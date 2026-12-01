@@ -36,7 +36,7 @@ public static class PortalManagerDialog
         var urlBox = new TextBox { Watermark = Loc.T("wm_portal_url"), IsReadOnly = true };
         var macsBox = new TextBox
         {
-            Watermark = "MAC-Adresse(n) â€“ eine pro Zeile (optional mit Ablaufdatum)",
+            Watermark = "MAC-Adresse(n) – eine pro Zeile (optional mit Ablaufdatum)",
             AcceptsReturn = true,
             Height = 110,
             TextWrapping = TextWrapping.NoWrap,
@@ -46,7 +46,7 @@ public static class PortalManagerDialog
         var m3uBox = new TextBox { Watermark = Loc.T("wm_portal_m3u"), IsReadOnly = true };
         var m3uPickBtn = new Button
         {
-            Content = "â€¦",
+            Content = "…",
             Width = 42,
             Padding = new Thickness(0),
             VerticalAlignment = VerticalAlignment.Stretch,
@@ -57,22 +57,22 @@ public static class PortalManagerDialog
         m3uPickBtn.Click += async (_, _) =>
         {
             var startM3u = !string.IsNullOrWhiteSpace(m3uBox.Text) && File.Exists(m3uBox.Text) ? m3uBox.Text : (File.Exists(AppPaths.PlaylistFile) ? AppPaths.PlaylistFile : AppPaths.DataDirectory);
-            var pickedM3u = await AvaloniaFilePicker.PickFilePathAsync(m3uPickBtn, "Portal-Playlist wÃ¤hlen (*.m3u / *.m3u8)", startM3u, "*.m3u", "*.m3u8");
+            var pickedM3u = await AvaloniaFilePicker.PickFilePathAsync(m3uPickBtn, "Portal-Playlist wählen (*.m3u / *.m3u8)", startM3u, "*.m3u", "*.m3u8");
             if (string.IsNullOrEmpty(pickedM3u)) return;
             var m3uText = await File.ReadAllTextAsync(pickedM3u, System.Text.Encoding.UTF8);
             var parsed = Playlist.Parse(m3uText);
             if (parsed.Count == 0)
             {
-                SetStatus("UngÃ¼ltige oder leere M3U-Playlist.", error: true);
+                SetStatus("Ungültige oder leere M3U-Playlist.", error: true);
                 return;
             }
             m3uBox.Text = pickedM3u;
-            SetStatus($"Portal-Playlist \"{Path.GetFileName(pickedM3u)}\" ({parsed.Count} EintrÃ¤ge) gewÃ¤hlt. Speichern nicht vergessen.");
+            SetStatus($"Portal-Playlist \"{Path.GetFileName(pickedM3u)}\" ({parsed.Count} Einträge) gewählt. Speichern nicht vergessen.");
         };
 
         var m3uClearBtn = new Button
         {
-            Content = "âœ•",
+            Content = "✕",
             Width = 38,
             Padding = new Thickness(0),
             VerticalAlignment = VerticalAlignment.Stretch,
@@ -146,7 +146,7 @@ public static class PortalManagerDialog
             {
                 bool active = p.PortalUrl.Trim().Equals(vm.Settings.PortalUrl.Trim(), StringComparison.OrdinalIgnoreCase);
                 int macCount = (p.MacsText ?? "").Split('\n').Count(l => l.Trim().Contains(':'));
-                listBox.Items.Add(new ListBoxItem { Content = $"{(active ? "â—  " : "   ")}{p.Name} ({macCount} MAC)", Tag = p });
+                listBox.Items.Add(new ListBoxItem { Content = $"{(active ? "●  " : "   ")}{p.Name} ({macCount} MAC)", Tag = p });
             }
             if (select != null)
             {
@@ -239,7 +239,7 @@ public static class PortalManagerDialog
                 loadingFields = false;
 
                 if (SaveFormToCurrent())
-                    SetStatus($"Portal \"{current!.Name}\" ({macLines.Count} MAC) Ã¼bernommen und gespeichert.");
+                    SetStatus($"Portal \"{current!.Name}\" ({macLines.Count} MAC) übernommen und gespeichert.");
                 nameBox.Focus(); nameBox.SelectAll();
             }
             catch (Exception ex) { SetStatus("Fehler beim Laden: " + ex.Message, error: true); }
@@ -254,7 +254,7 @@ public static class PortalManagerDialog
             if (current == null || portals.Count <= 1) return;
             portals.Remove(current); PortalStore.SaveAll(portals);
             current = portals.FirstOrDefault(); RefreshList(current); LoadToForm(current);
-            SetStatus("Portal gelÃ¶scht.");
+            SetStatus("Portal gelöscht.");
         };
 
         infoBtn = MakeIconBtn("M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z", Loc.T("dlg_portal_info"));
@@ -268,7 +268,7 @@ public static class PortalManagerDialog
         {
             if (!SaveFormToCurrent() || current == null) return;
             connectBtn.IsEnabled = false;
-            SetStatus($"Verbinde mit {current.Name} â€¦");
+            SetStatus($"Verbinde mit {current.Name} …");
             try { await vm.ActivatePortalAsync(current); dlg.Close(); }
             catch (Exception ex) { SetStatus($"Fehler: {ex.Message}", error: true); UpdateButtonStates(); }
         };

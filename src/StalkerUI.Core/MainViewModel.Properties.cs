@@ -22,7 +22,7 @@ public sealed partial class MainViewModel
     public double MergeProgressValue { get => _mergeProgressValue; set => Set(ref _mergeProgressValue, value); }
     double _mergeProgressMax = 1;
     public double MergeProgressMax { get => _mergeProgressMax; set => Set(ref _mergeProgressMax, value); }
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Bindbare Eigenschaften â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ───────────── Bindbare Eigenschaften ─────────────
 
     public ConnectionSettings Settings => _settings;
     bool _modalDialogOpen;
@@ -64,7 +64,7 @@ public sealed partial class MainViewModel
         private set
         {
             if (value == UiMode.Tv || value == UiMode.Menu) AllMode = false;
-            if (value != UiMode.ChannelList) _pickerActive = false;   // Bouquetliste gehÃ¶rt zur Kanalliste
+            if (value != UiMode.ChannelList) _pickerActive = false;   // Bouquetliste gehört zur Kanalliste
             ClearHover();
             if (value != UiMode.Tv)
             {
@@ -104,7 +104,7 @@ public sealed partial class MainViewModel
         private set
         {
             if (!Set(ref _infoBarVisible, value)) return;
-            if (!value) _infoHeld = false;      // Infobar weg: kein â€žHaltenâ€œ mehr (Maus kann nicht mehr darÃ¼ber sein)
+            if (!value) _infoHeld = false;      // Infobar weg: kein „Halten“ mehr (Maus kann nicht mehr darüber sein)
             Raise(nameof(HintVisible)); Raise(nameof(TopActionVisible));
             Raise(nameof(InfoLongVisible));
         }
@@ -142,7 +142,7 @@ public sealed partial class MainViewModel
         private set { if (Set(ref _connected, value)) Raise(nameof(StatusText)); }
     }
 
-    /// <summary>Adresse des Portals (Host), z. B. â€žmarvelhd.euâ€œ.</summary>
+    /// <summary>Adresse des Portals (Host), z. B. „marvelhd.eu“.</summary>
     public string PortalText
     {
         get => _portalText;
@@ -150,12 +150,12 @@ public sealed partial class MainViewModel
     }
 
     public string StatusText => Connected
-        ? $"â— {PortalText} Â· {_api?.Mac}"
+        ? $"● {PortalText} · {_api?.Mac}"
         : _settings.IsConfigured ? Loc.T("status_not_connected") : Loc.T("status_not_configured");
 
     /// <summary>
-    /// Infobar, links neben der QualitÃ¤tsmarke: Bouquet (Genre) des Senders, angemeldete MAC und deren Ablaufdatum,
-    /// z. B. â€žDE DEUTSCHLAND Â· 00:1A:79:7C:6C:50 Â· gÃ¼ltig bis 21.08.2027â€œ.
+    /// Infobar, links neben der Qualitätsmarke: Bouquet (Genre) des Senders, angemeldete MAC und deren Ablaufdatum,
+    /// z. B. „DE DEUTSCHLAND · 00:1A:79:7C:6C:50 · gültig bis 21.08.2027“.
     /// </summary>
     public string InfoLineText
     {
@@ -169,11 +169,11 @@ public sealed partial class MainViewModel
                 if (api.ActiveEntry?.Expires is { } e) parts.Add(Loc.T("valid_until", e.ToString("d", Loc.Culture)));
                 else if (api.AccountText.Length > 0) parts.Add(api.AccountText);
             }
-            return string.Join(" Â· ", parts);
+            return string.Join(" · ", parts);
         }
     }
 
-    /// <summary>QualitÃ¤tsmarke aus dem Sendernamen (â€ž4Kâ€œ, â€žFHDâ€œ, â€žHDâ€œ).</summary>
+    /// <summary>Qualitätsmarke aus dem Sendernamen („4K“, „FHD“, „HD“).</summary>
     public string QualityText => Current?.Quality ?? "";
     public bool QualityVisible => QualityText.Length > 0;
 
@@ -181,14 +181,14 @@ public sealed partial class MainViewModel
 
     public LibVLCSharp.Shared.MediaPlayer? MediaPlayer => (_video as VideoPlayer)?.MediaPlayer;
 
-    /// <summary>Das aktive Video-Backend (fÃ¼r die passende Bildansicht: VideoView/SoftwareVideoView/MpvVideoView).</summary>
+    /// <summary>Das aktive Video-Backend (für die passende Bildansicht: VideoView/SoftwareVideoView/MpvVideoView).</summary>
     public IVideoPlayer? Video => _video;
     public string BackdropHint => _video == null ? Loc.T("backdrop_novlc") : Loc.T("backdrop_wait");
     public Avalonia.Media.IBrush PanelBrush => _panelBrush;
     public Avalonia.Media.IBrush HeaderBrush => _headerBrush;
 
     public string CurrentName => Current?.Name ?? "";
-    /// <summary>Oben mittig bei Mausbewegung Ã¼ber dem TV-Bild: Nummer und Name des laufenden Senders.</summary>
+    /// <summary>Oben mittig bei Mausbewegung über dem TV-Bild: Nummer und Name des laufenden Senders.</summary>
     public string TopChannelText
     {
         get
@@ -199,29 +199,29 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>Dritte Zeile bei Mausbewegung Ã¼ber dem TV-Bild: verbleibende Laufzeit der laufenden Sendung.</summary>
+    /// <summary>Dritte Zeile bei Mausbewegung über dem TV-Bild: verbleibende Laufzeit der laufenden Sendung.</summary>
     public string TopRemainingText => NowEvent is { } n
         ? Loc.T("remaining", Math.Max(0, (int)Math.Ceiling((n.End - DateTime.Now).TotalMinutes))) : "";
     public bool TopRemainingVisible => _settings.ShowRemaining && NowEvent != null;
 
-    public string ChannelNumberText => Current is { Number: > 0 } c ? c.Number.ToString() : "â€“";
+    public string ChannelNumberText => Current is { Number: > 0 } c ? c.Number.ToString() : "–";
     public string Clock => DateTime.Now.ToString("HH:mm");
     public string ClockSeconds => DateTime.Now.ToString("HH:mm:ss");
     public bool ClockVisible => _settings.ShowClock;
 
-    // Info: Langer EPG der laufenden Sendung (wie in der Kanalliste), erscheint Ã¼ber der Infobar
+    // Info: Langer EPG der laufenden Sendung (wie in der Kanalliste), erscheint über der Infobar
     public bool InfoLongVisible => InfoBarVisible && NowEvent != null;
     public string InfoLongTitle => NowEvent?.Title ?? "";
     /// <summary>
-    /// Zeitzeile des Langen EPG: â€žFr 20:15 â€“ 21:00 Â· 45 minâ€œ; lÃ¤uft die Sendung gerade, steht neben der Gesamtlaufzeit
-    /// die Restlaufzeit (â€žÂ· noch 23 minâ€œ).
+    /// Zeitzeile des Langen EPG: „Fr 20:15 – 21:00 · 45 min“; läuft die Sendung gerade, steht neben der Gesamtlaufzeit
+    /// die Restlaufzeit („· noch 23 min“).
     /// </summary>
     static string TimesText(EpgEvent ev)
     {
         var now = DateTime.Now;
-        var text = $"{ev.Start.ToString("ddd HH:mm", Loc.Culture)} â€“ {ev.End:HH:mm} Â· {(int)ev.Duration.TotalMinutes} min";
+        var text = $"{ev.Start.ToString("ddd HH:mm", Loc.Culture)} – {ev.End:HH:mm} · {(int)ev.Duration.TotalMinutes} min";
         if (ev.Start <= now && now < ev.End)
-            text += " Â· " + Loc.T("remaining", Math.Max(0, (int)Math.Ceiling((ev.End - now).TotalMinutes)));
+            text += " · " + Loc.T("remaining", Math.Max(0, (int)Math.Ceiling((ev.End - now).TotalMinutes)));
         return text;
     }
 
@@ -234,19 +234,19 @@ public sealed partial class MainViewModel
     EpgEvent? NextEvent => Current?.Next(DateTime.Now);
 
     public string NowTitle => NowEvent?.Title ?? (Current == null ? "" : Loc.T("epg_none"));
-    public string NowTimes => NowEvent is { } n ? $"{n.Start:HH:mm} â€“ {n.End:HH:mm}" : "";
+    public string NowTimes => NowEvent is { } n ? $"{n.Start:HH:mm} – {n.End:HH:mm}" : "";
     public string NextTitle => NextEvent?.Title ?? "";
-    public string NextTimes => NextEvent is { } n ? $"{n.Start:HH:mm} â€“ {n.End:HH:mm}" : "";
+    public string NextTimes => NextEvent is { } n ? $"{n.Start:HH:mm} – {n.End:HH:mm}" : "";
     public double Progress => NowEvent?.ProgressAt(DateTime.Now) ?? 0;
     public string RemainingText => NowEvent is { } n
         ? $"+{Math.Max(0, (int)Math.Ceiling((n.End - DateTime.Now).TotalMinutes))} min" : "";
 
-    public string ActivePortalDisplayName => PortalStore.GetActivePortal(_settings)?.Name ?? (_portalText.Length > 0 ? _portalText : _settings.PortalHost.Host); public string BouquetName => _favMoveMode ? Loc.T("fav_move_mode") : _pickerActive ? (_satMode ? "Sat-Bouquets  â‡„" : $"{ActivePortalDisplayName}  â‡„") : _allMode ? Loc.T("bouquet_all") : _bouquets.Count > 0 ? _bouquets[_bouquet].Name : "â€“";
-    public string SortText => ViewingAll ? "Aâ€“Z" : _sortByName ? Loc.T("opt_name") : Loc.T("opt_number");
+    public string ActivePortalDisplayName => PortalStore.GetActivePortal(_settings)?.Name ?? (_portalText.Length > 0 ? _portalText : _settings.PortalHost.Host); public string BouquetName => _favMoveMode ? Loc.T("fav_move_mode") : _pickerActive ? (_satMode ? "Sat-Bouquets  ⇄" : $"{ActivePortalDisplayName}  ⇄") : _allMode ? Loc.T("bouquet_all") : _bouquets.Count > 0 ? _bouquets[_bouquet].Name : "–";
+    public string SortText => ViewingAll ? "A–Z" : _sortByName ? Loc.T("opt_name") : Loc.T("opt_number");
     public string EpgChannelName => _epgChannel == null ? ""
         : _epgChannel.Number > 0 ? $"{_epgChannel.Number}  {_epgChannel.Name}" : _epgChannel.Name;
 
-    // EPG-Bildschirm: Text der markierten Sendung (Langer EPG, volle HÃ¶he)
+    // EPG-Bildschirm: Text der markierten Sendung (Langer EPG, volle Höhe)
     EpgEvent? SelectedEpgEvent => _epgHoverEvent ?? (EpgPager.Selected?.Tag as EpgEvent);
     public string EpgDetailTitle => SelectedEpgEvent?.Title ?? EpgPager.Selected?.Title ?? "";
     public string EpgDetailTimes => SelectedEpgEvent is { } ev ? TimesText(ev) : "";

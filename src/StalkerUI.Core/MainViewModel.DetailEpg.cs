@@ -5,7 +5,7 @@ namespace StalkerUI;
 
 public sealed partial class MainViewModel
 {
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Langer EPG + EPG-Events (rechts neben der Kanalliste) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ───────────── Langer EPG + EPG-Events (rechts neben der Kanalliste) ─────────────
 
     void OnListSelectionChanged()
     {
@@ -42,7 +42,7 @@ public sealed partial class MainViewModel
         }
 
         int idx = keep == null ? 0 : rows.FindIndex(r => r.Tag is EpgEvent ev && ev.Start == keep.Start);
-        EventPager.Load(rows, Math.Max(0, idx), 0);        // lÃ¶st UpdateDetail() aus
+        EventPager.Load(rows, Math.Max(0, idx), 0);        // löst UpdateDetail() aus
     }
 
     public void RefreshDetail()
@@ -84,7 +84,7 @@ public sealed partial class MainViewModel
     void RefreshListRows()
     {
         var now = DateTime.Now;
-        if (_hoverChannel != null) MarkHoverRow();      // Zeilen kÃ¶nnen neu aufgebaut worden sein
+        if (_hoverChannel != null) MarkHoverRow();      // Zeilen können neu aufgebaut worden sein
         foreach (var row in ChannelPager.AllRows)
         {
             if (row.Tag is not Channel c) continue;
@@ -103,13 +103,13 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>LÃ¤dt "jetzt/nÃ¤chste" fÃ¼r alle Sender des Bouquets neu (solange die Kanalliste offen ist).</summary>
+    /// <summary>Lädt "jetzt/nächste" für alle Sender des Bouquets neu (solange die Kanalliste offen ist).</summary>
     async Task RefreshBulkAsync()
     {
         if (!_epgPreloadComplete) return;
         _bulkBusy = true;
         try { if (AllMode) await LoadBulkEpgAllAsync(); else await LoadBulkEpgAsync(_bouquet); }
-        catch { /* beim nÃ¤chsten Intervall erneut */ }
+        catch { /* beim nächsten Intervall erneut */ }
         finally
         {
             _bulkBusy = false;
@@ -130,8 +130,8 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>
-    /// Enter bzw. Klick im TV-Bild: Steht der aktuelle Sender in keinem Bouquet, Ã¶ffnet â€žAlle KanÃ¤leâ€œ
-    /// (nur dort lÃ¤sst er sich markieren), sonst die Kanalliste des Bouquets.
+    /// Enter bzw. Klick im TV-Bild: Steht der aktuelle Sender in keinem Bouquet, öffnet „Alle Kanäle“
+    /// (nur dort lässt er sich markieren), sonst die Kanalliste des Bouquets.
     /// </summary>
     void OpenChannelListSmart()
     {
@@ -145,7 +145,7 @@ public sealed partial class MainViewModel
         if (_bouquets.Count == 0) return;
 
         CloseInfoBar();
-        AllMode = true;                                 // eigene Liste, das Bouquet bleibt unverÃ¤ndert
+        AllMode = true;                                 // eigene Liste, das Bouquet bleibt unverändert
         _detailChannel = null;
         BuildDetail(null, null);
         Mode = UiMode.ChannelList;

@@ -96,7 +96,7 @@
     <Style Selector="Border.row.hovered">
       <Setter Property="Background" Value="#453C78C8"/>
     </Style>
-    <!-- NavigationsschaltflÃƒÂ¤chen im Listenkopf: erst bei Hover ÃƒÂ¼ber dem Kopf sichtbar (auf Touch-GerÃƒÂ¤ten immer) -->
+    <!-- NavigationsschaltflÃ¤chen im Listenkopf: erst bei Hover Ã¼ber dem Kopf sichtbar (auf Touch-GerÃ¤ten immer) -->
     <Style Selector="StackPanel.navbar">
       <Setter Property="Opacity" Value="1"/>
       <Setter Property="Transitions">

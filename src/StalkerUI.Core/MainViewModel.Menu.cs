@@ -2,10 +2,11 @@ namespace StalkerUI;
 
 public sealed partial class MainViewModel
 {
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ MenÃ¼ â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ───────────── Menü ─────────────
 
     void OpenMainMenu()
     {
+        ModalDialogOpen = false;
         InfoBarVisible = false;
         CloseInfoBar();
         _menu.Clear();
@@ -13,7 +14,7 @@ public sealed partial class MainViewModel
         Mode = UiMode.Menu;
     }
 
-    /// <summary>Neue MenÃ¼ebene; Titel (SchlÃ¼ssel) und Zeilen werden beim Sprachwechsel neu aufgebaut.</summary>
+    /// <summary>Neue Menüebene; Titel (Schlüssel) und Zeilen werden beim Sprachwechsel neu aufgebaut.</summary>
     void PushMenu(string titleKey, Func<List<Row>> build)
     {
         if (_menu.Count > 0) _menu.Peek().Index = MenuPager.Index;
@@ -23,7 +24,7 @@ public sealed partial class MainViewModel
         MenuPager.Load(level.Rows, 0);
     }
 
-    /// <summary>Sprachwechsel: alle Anzeigetexte neu lesen und ein offenes MenÃ¼ neu aufbauen.</summary>
+    /// <summary>Sprachwechsel: alle Anzeigetexte neu lesen und ein offenes Menü neu aufbauen.</summary>
     void OnLanguageChanged()
     {
         SyncFavoritesBouquet();
@@ -75,9 +76,9 @@ public sealed partial class MainViewModel
             ?? _settings.PortalHost.Host;
         return new()
         {
-            new Row { Left = "1", Title = Loc.T("menu_settings"), Right = "â€º", Action = () => PushMenu("menu_settings", SettingsRows) },
-            new Row { Left = "2", Title = Loc.T("menu_portals"), Right = $"{activeName} â€º", Action = () => { SaveMenuSelection(); CloseMenu(); PortalManagerRequested?.Invoke(); } },
-            new Row { Left = "3", Title = Loc.T("menu_central_playlist"), Right = File.Exists(AppPaths.PlaylistFile) ? Loc.T("fmt_entries", Playlist.Parse(File.ReadAllText(AppPaths.PlaylistFile)).Count) + " â€º" : "Keine â€º", Action = () => { SaveMenuSelection(); CloseMenu(); CentralPlaylistRequested?.Invoke(); } },
+            new Row { Left = "1", Title = Loc.T("menu_settings"), Right = "›", Action = () => PushMenu("menu_settings", SettingsRows) },
+            new Row { Left = "2", Title = Loc.T("menu_portals"), Right = $"{activeName} ›", Action = () => { SaveMenuSelection(); CloseMenu(); PortalManagerRequested?.Invoke(); } },
+            new Row { Left = "3", Title = Loc.T("menu_central_playlist"), Right = File.Exists(AppPaths.PlaylistFile) ? Loc.T("fmt_entries", Playlist.Parse(File.ReadAllText(AppPaths.PlaylistFile)).Count) + " ›" : "Keine ›", Action = () => { SaveMenuSelection(); CloseMenu(); CentralPlaylistRequested?.Invoke(); } },
             new Row { Left = "4", Title = Loc.T("menu_update_all_epg"), Action = () => { CloseMenu(); _ = UpdateAllPortalsEpgAsync(); } },
             new Row { Left = "5", Title = Loc.T("menu_restart_playback"), Action = () => { CloseMenu(); RestartPlayback(); } },
             new Row
@@ -87,7 +88,7 @@ public sealed partial class MainViewModel
                 Action = () => { CloseMenu(); _ = ReloadChannelListsAsync(); },
             },
             new Row { Left = "7", Title = Loc.T("menu_sat_import"), Right = _satBouquets.Count > 0 ? $"{_satBouquets.Count} Bouquets" : "", Action = () => { SaveMenuSelection(); CloseMenu(); SatImportDialogRequested?.Invoke(); } },
-            new Row { Left = "8", Title = Loc.T("menu_keys"), Right = "›", Action = () => PushMenu("menu_keys", KeyRows) },
+            new Row { Left = "8", Title = Loc.T("menu_keys"), Right = "�", Action = () => PushMenu("menu_keys", KeyRows) },
             new Row { Left = "9", Title = Loc.T("menu_version"), Right = AppInfo.Version },
             new Row { Left = "0", Title = Loc.T("menu_quit"), Action = () => ExitRequested?.Invoke() },
         };
@@ -96,7 +97,7 @@ public sealed partial class MainViewModel
     Row Cycle(string key, string title, string[] options, int slot, Action? changed = null)
     {
         var row = new Row { Left = key, Title = title, Tag = slot };
-        void Update() => row.Right = $"â€¹ {options[_settingSlots[slot]]} â€º";
+        void Update() => row.Right = $"‹ {options[_settingSlots[slot]]} ›";
         Update();
         row.LeftAction = () => { _settingSlots[slot] = (_settingSlots[slot] - 1 + options.Length) % options.Length; Update(); changed?.Invoke(); };
         row.Action = () =>
@@ -111,7 +112,7 @@ public sealed partial class MainViewModel
     Row ClockRow(string key)
     {
         var row = new Row { Left = key, Title = Loc.T("menu_clock") };
-        void Update() => row.Right = $"â€¹ {Loc.T(_settings.ShowClock ? "opt_on" : "opt_off")} â€º";
+        void Update() => row.Right = $"‹ {Loc.T(_settings.ShowClock ? "opt_on" : "opt_off")} ›";
         Update();
         row.Action = () => { ToggleClock(); Update(); };
         return row;
@@ -120,7 +121,7 @@ public sealed partial class MainViewModel
     Row RemainingRow(string key)
     {
         var row = new Row { Left = key, Title = Loc.T("menu_remaining") };
-        void Update() => row.Right = $"â€¹ {Loc.T(_settings.ShowRemaining ? "opt_on" : "opt_off")} â€º";
+        void Update() => row.Right = $"‹ {Loc.T(_settings.ShowRemaining ? "opt_on" : "opt_off")} ›";
         Update();
         row.Action = () =>
         {
@@ -134,7 +135,7 @@ public sealed partial class MainViewModel
 
     Row LanguageRow(string key)
     {
-        var row = new Row { Left = key, Title = Loc.T("menu_language"), Right = $"â€¹ {Loc.Current.Name} â€º", Tag = -1 };
+        var row = new Row { Left = key, Title = Loc.T("menu_language"), Right = $"‹ {Loc.Current.Name} ›", Tag = -1 };
         row.Action = () =>
         {
             var next = Loc.Next();
@@ -150,7 +151,7 @@ public sealed partial class MainViewModel
     Row VideoBackendRow(string key)
     {
         var row = new Row { Left = key, Title = Loc.T("menu_video_backend") };
-        void Update() => row.Right = $"â€¹ {(_settings.VideoBackend == "mpv" ? "mpv" : "LibVLC")} â€º";
+        void Update() => row.Right = $"‹ {(_settings.VideoBackend == "mpv" ? "mpv" : "LibVLC")} ›";
         Update();
         row.Action = () =>
         {
@@ -169,7 +170,7 @@ public sealed partial class MainViewModel
     {
         string Label(string v) => v switch { "opensles" => "OpenSL ES", "audiotrack" => "AudioTrack", _ => Loc.T("opt_auto") };
         var row = new Row { Left = key, Title = Loc.T("menu_audio_output") };
-        void Update() => row.Right = $"â€¹ {Label(_settings.AudioOutput)} â€º";
+        void Update() => row.Right = $"‹ {Label(_settings.AudioOutput)} ›";
         Update();
         row.Action = () =>
         {
@@ -200,7 +201,7 @@ public sealed partial class MainViewModel
             Raise(nameof(SortText));
         }),
         LanguageRow("6"),
-        new Row { Left = "9", Title = Loc.T("menu_add_language"), Right = "â€º", Action = () => { SaveMenuSelection(); CloseMenu(); AddLanguageRequested?.Invoke(); } },
+        new Row { Left = "9", Title = Loc.T("menu_add_language"), Right = "›", Action = () => { SaveMenuSelection(); CloseMenu(); AddLanguageRequested?.Invoke(); } },
     }.Concat(OperatingSystem.IsAndroid() ? new[] { AudioOutputRow("7") } : new[] { VideoBackendRow("7") }).ToList();
 
     List<Row> InfoRows()
@@ -212,14 +213,14 @@ public sealed partial class MainViewModel
         {
             new Row { Title = Loc.T("info_version"), Right = AppInfo.Version },
             new Row { Title = Loc.T("info_portal"), Right = $"{host}:{port}" },
-            new Row { Title = Loc.T("info_mac"), Right = _api?.Mac ?? "â€“" },
-            new Row { Title = Loc.T("info_valid_until"), Right = expires?.ToString("g", Loc.Culture) ?? (_api?.AccountText is { Length: > 0 } t ? t : "â€“") },
+            new Row { Title = Loc.T("info_mac"), Right = _api?.Mac ?? "–" },
+            new Row { Title = Loc.T("info_valid_until"), Right = expires?.ToString("g", Loc.Culture) ?? (_api?.AccountText is { Length: > 0 } t ? t : "–") },
             new Row { Title = Loc.T("info_macs"), Right = Loc.T("info_macs_value", provider.Macs.Count, provider.ValidCount(DateTime.Now)) },
             new Row { Title = Loc.T("info_playlist"), Right = Loc.T("info_playlist_value", _bouquets.Count, ChannelTotal) },
             new Row { Title = Loc.T("info_matched"), Right = $"{_matched} / {ChannelTotal}" },
-            new Row { Title = Loc.T("info_epg"), Right = _xmltv == null ? "â€“" : Loc.T("info_epg_value", _xmltv.Events.Count, _xmltv.SavedAt.ToString("g", Loc.Culture)) },
+            new Row { Title = Loc.T("info_epg"), Right = _xmltv == null ? "–" : Loc.T("info_epg_value", _xmltv.Events.Count, _xmltv.SavedAt.ToString("g", Loc.Culture)) },
         };
     }
 
-    List<Row> KeyRows() => new() { new Row { Title = Loc.T("k_zap"), Right = "↑ / ↓" }, new Row { Title = Loc.T("k_volume"), Right = Loc.T("k_volume_r") }, new Row { Title = Loc.T("k_mute"), Right = Loc.T("k_mute_r") }, new Row { Title = Loc.T("k_chanlist"), Right = "Enter" }, new Row { Title = Loc.T("bouquet_all"), Right = Loc.T("k_allchan_r") }, new Row { Title = Loc.T("menu_main"), Right = Loc.T("k_mainmenu_r") }, new Row { Title = Loc.T("k_infobar"), Right = "I" }, new Row { Title = "EPG", Right = "E" }, new Row { Title = Loc.T("k_direct"), Right = Loc.T("k_direct_r") }, new Row { Title = Loc.T("k_colors"), Right = "F1 / F2 / F3 / F4 / F5" }, new Row { Title = Loc.T("k_fullscreen"), Right = "F11" }, new Row { Title = Loc.T("menu_quit"), Right = Loc.T("k_quit_r") }, new Row { Title = Loc.T("k_mouse"), Right = Loc.T("k_mouse_r") }, new Row { Title = Loc.T("k_mouse_right"), Right = Loc.T("k_mouse_right_r") }, new Row { Title = Loc.T("k_mouse_mid"), Right = Loc.T("k_mouse_mid_r") }, new Row { Title = Loc.T("k_clock"), Right = Loc.T("k_clock_r") } };
+    List<Row> KeyRows() => new() { new Row { Title = Loc.T("k_zap"), Right = "? / ?" }, new Row { Title = Loc.T("k_volume"), Right = Loc.T("k_volume_r") }, new Row { Title = Loc.T("k_mute"), Right = Loc.T("k_mute_r") }, new Row { Title = Loc.T("k_chanlist"), Right = "Enter" }, new Row { Title = Loc.T("bouquet_all"), Right = Loc.T("k_allchan_r") }, new Row { Title = Loc.T("menu_main"), Right = Loc.T("k_mainmenu_r") }, new Row { Title = Loc.T("k_infobar"), Right = "I" }, new Row { Title = "EPG", Right = "E" }, new Row { Title = Loc.T("k_direct"), Right = Loc.T("k_direct_r") }, new Row { Title = Loc.T("k_colors"), Right = "F1 / F2 / F3 / F4 / F5" }, new Row { Title = Loc.T("k_fullscreen"), Right = "F11" }, new Row { Title = Loc.T("menu_quit"), Right = Loc.T("k_quit_r") }, new Row { Title = Loc.T("k_mouse"), Right = Loc.T("k_mouse_r") }, new Row { Title = Loc.T("k_mouse_right"), Right = Loc.T("k_mouse_right_r") }, new Row { Title = Loc.T("k_mouse_mid"), Right = Loc.T("k_mouse_mid_r") }, new Row { Title = Loc.T("k_clock"), Right = Loc.T("k_clock_r") } };
 }

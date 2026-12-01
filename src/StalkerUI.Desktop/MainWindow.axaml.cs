@@ -10,7 +10,7 @@ public partial class MainWindow : Window
 {
     readonly MainViewModel _vm = new();
     OverlayWindow? _overlay;
-    // Unter Linux/X11 Ã¼bernimmt der Fenstermanager Position/GrÃ¶ÃŸe des Overlays oft erst nach dem Anzeigen
+    // Unter Linux/X11 übernimmt der Fenstermanager Position/Größe des Overlays oft erst nach dem Anzeigen
     // (und das Hauptfenster meldet seine Position erst nach dem ersten Verschieben richtig):
     // deshalb wird das Overlay nach dem Start einige Sekunden lang nachsynchronisiert.
     readonly DispatcherTimer _syncTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
@@ -202,7 +202,7 @@ public partial class MainWindow : Window
         _vm.PortalManagerRequested += async () => { _vm.ModalDialogOpen = true; try { await PortalManagerDialog.ShowAsync(this, _vm); } finally { _vm.ModalDialogOpen = false; this.Activate(); if (_overlay != null) { SyncOverlay(force: true); } _vm.ReopenMainMenu(); } };
         _vm.ConnectionDialogRequested += async settings =>
         {
-            // Overlay ausblenden, sonst kÃ¶nnte es den modalen Dialog verdecken
+            // Overlay ausblenden, sonst könnte es den modalen Dialog verdecken
             _overlay?.Hide();
             var dialog = new ConnectionDialog(settings);
             var result = await dialog.ShowDialog<ConnectionSettings?>(this);
@@ -219,8 +219,8 @@ public partial class MainWindow : Window
 
         AddHandler(KeyDownEvent, OnKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel | Avalonia.Interactivity.RoutingStrategies.Bubble);
         // Klicks, die im Hauptfenster statt im Overlay ankommen (z. B. Debian/X11, wenn das Overlay keine
-        // Mauseingaben bekommt): dieselben Aktionen wie im Overlay â€“ Klick = Kanalliste, Doppelklick = Vollbild,
-        // Rechtsklick = Info/EPG, Mittelklick = MenÃ¼ (jeweils im TV-Bild)
+        // Mauseingaben bekommt): dieselben Aktionen wie im Overlay – Klick = Kanalliste, Doppelklick = Vollbild,
+        // Rechtsklick = Info/EPG, Mittelklick = Menü (jeweils im TV-Bild)
         PointerPressed += (_, e) =>
         {
             if (_vm.ModalDialogOpen || e.Source is TextBox) return;
@@ -256,7 +256,7 @@ public partial class MainWindow : Window
         };
         PointerWheelChanged += (_, e) =>
         {
-            _vm.WheelVolume(e.Delta.Y);   // Ereignisse im Hauptfenster liegen auÃŸerhalb der OberflÃ¤che
+            _vm.WheelVolume(e.Delta.Y);   // Ereignisse im Hauptfenster liegen außerhalb der Oberfläche
             e.Handled = true;
         };
         PositionChanged += (_, _) => { TrackNormalPlacement(); SyncOverlay(); if (_windowOpened) { _savePlacementTimer.Stop(); _savePlacementTimer.Start(); } };
@@ -275,7 +275,7 @@ public partial class MainWindow : Window
         Closing += (_, _) => SaveWindowPlacement(); Closed += (_, _) => _vm.Dispose();
     }
 
-    /// <summary>Legt den VideoView an; bei einem Fehler lÃ¤uft die App ohne Videobild weiter (error.log).</summary>
+    /// <summary>Legt den VideoView an; bei einem Fehler läuft die App ohne Videobild weiter (error.log).</summary>
     void AttachVideo()
     {
         // libmpv: eigenes OpenGL-Control (kein natives Fenster)
@@ -298,7 +298,7 @@ public partial class MainWindow : Window
         }
 
         var player = _vm.MediaPlayer;
-        if (player == null) return;          // Video-Player nicht verfÃ¼gbar
+        if (player == null) return;          // Video-Player nicht verfügbar
 
         VideoView? view = null;
         try
@@ -337,7 +337,7 @@ public partial class MainWindow : Window
         _syncTimer.Start();
     }
 
-    /// <summary>HÃ¤lt das Overlay-Fenster deckungsgleich Ã¼ber dem Videobereich.</summary>
+    /// <summary>Hält das Overlay-Fenster deckungsgleich über dem Videobereich.</summary>
     void SyncOverlay(bool force = false)
     {
         if (_overlay == null) return;
@@ -351,8 +351,8 @@ public partial class MainWindow : Window
         if (!TryGetX11Origin(out origin))
             origin = RootGrid.PointToScreen(new Point(0, 0));
 
-        // Mit dem tatsÃ¤chlichen Zustand des Overlays vergleichen, nicht mit dem zuletzt gesetzten Wert:
-        // ein vom Fenstermanager ignorierter Wert wÃ¼rde sonst nie erneut gesetzt.
+        // Mit dem tatsächlichen Zustand des Overlays vergleichen, nicht mit dem zuletzt gesetzten Wert:
+        // ein vom Fenstermanager ignorierter Wert würde sonst nie erneut gesetzt.
         var pos = _overlay.Position;
         if (force || Math.Abs(pos.X - origin.X) > 1 || Math.Abs(pos.Y - origin.Y) > 1)
             _overlay.Position = origin;

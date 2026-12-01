@@ -9,9 +9,9 @@ using Avalonia.VisualTree;
 namespace StalkerUI;
 
 /// <summary>
-/// Die Neutrino-OberflÃ¤che (Infobar, Kanalliste, EPG, MenÃ¼ â€¦) als Control mit transparentem Hintergrund.
-/// Desktop: liegt in einem rahmenlosen, transparenten Fenster Ã¼ber dem Videobild (OverlayWindow).
-/// Android: liegt in einer Viewbox (feste DesigngrÃ¶ÃŸe 1280Ã—720) direkt Ã¼ber dem Videobild.
+/// Die Neutrino-Oberfläche (Infobar, Kanalliste, EPG, Menü …) als Control mit transparentem Hintergrund.
+/// Desktop: liegt in einem rahmenlosen, transparenten Fenster über dem Videobild (OverlayWindow).
+/// Android: liegt in einer Viewbox (feste Designgröße 1280×720) direkt über dem Videobild.
 /// </summary>
 public partial class OverlayView : UserControl
 {
@@ -37,19 +37,19 @@ public partial class OverlayView : UserControl
         _vm = vm;
         DataContext = vm;
 
-        // Langer EPG: bei neuem Text wieder nach oben scrollen (nicht bei unverÃ¤ndertem Text)
+        // Langer EPG: bei neuem Text wieder nach oben scrollen (nicht bei unverändertem Text)
         vm.PropertyChanged += OnVmPropertyChanged;
         vm.ListRowsChanged += ScheduleRehover;
 
-        // Einzelklick ins Videobild (Kanalliste Ã¶ffnen) wird kurz verzÃ¶gert,
-        // damit ein Doppelklick (Vollbild) nicht zuerst die Liste Ã¶ffnet.
+        // Einzelklick ins Videobild (Kanalliste öffnen) wird kurz verzögert,
+        // damit ein Doppelklick (Vollbild) nicht zuerst die Liste öffnet.
         _clickTimer.Tick += (_, _) =>
         {
             _clickTimer.Stop();
             _vm.ClickBackground();
         };
 
-        // Rechtsklick: Infobar (verzÃ¶gert); rechter Doppelklick: EPG
+        // Rechtsklick: Infobar (verzögert); rechter Doppelklick: EPG
         _rightTimer.Tick += (_, _) =>
         {
             _rightTimer.Stop();
@@ -70,7 +70,7 @@ public partial class OverlayView : UserControl
         AddHandler(PointerPressedEvent, OnMiddlePressed, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
-    /// <summary>Touch-GerÃ¤te kennen kein Hover: NavigationsschaltflÃ¤chen der ListenkÃ¶pfe immer anzeigen.</summary>
+    /// <summary>Touch-Geräte kennen kein Hover: Navigationsschaltflächen der Listenköpfe immer anzeigen.</summary>
     public void SetTouchMode(bool on) => Classes.Set("touch", on);
 
     /// <summary>Wird beim Wechsel des Vollbildmodus aufgerufen (steuert nur das Ausblenden des Mauszeigers).</summary>
@@ -118,7 +118,7 @@ public partial class OverlayView : UserControl
         _pointerInside = true;
         ApplyHover(e.Source as Visual);
 
-        // Maus bewegt sich Ã¼ber dem Langen EPG der Info: Infobar stehen lassen
+        // Maus bewegt sich über dem Langen EPG der Info: Infobar stehen lassen
         if (IsOverInfoEpg(e.Source)) _vm.KeepInfoBar();
 
         ShowCursor();
@@ -129,8 +129,8 @@ public partial class OverlayView : UserControl
         }
     }
 
-    // Infobar bleibt, solange die Maus Ã¼ber ihrem EPG steht; beim Verlassen startet die Ausblend-Zeit,
-    // beim erneuten Betreten wird sie angehalten/zurÃ¼ckgesetzt.
+    // Infobar bleibt, solange die Maus über ihrem EPG steht; beim Verlassen startet die Ausblend-Zeit,
+    // beim erneuten Betreten wird sie angehalten/zurückgesetzt.
     void OnInfoEpgEntered(object? sender, PointerEventArgs e) => _vm.HoldInfoBar();
     void OnInfoEpgExited(object? sender, PointerEventArgs e) => _vm.ReleaseInfoBar();
 
@@ -147,7 +147,7 @@ public partial class OverlayView : UserControl
         if (e.PropertyName == nameof(MainViewModel.ChannelListVisible) && _vm.ChannelListVisible) ScheduleRehover();
         if (_cursorHidden && OverlayActive) { ShowCursor(); if (_fullscreen) { _cursorTimer.Stop(); _cursorTimer.Start(); } }
         if (e.PropertyName == nameof(MainViewModel.InfoLongVisible) && !_vm.InfoLongVisible)
-            _vm.ReleaseInfoBar();           // EPG-Panel verschwindet (z. B. keine Sendung): Timer darf nicht festhÃ¤ngen
+            _vm.ReleaseInfoBar();           // EPG-Panel verschwindet (z. B. keine Sendung): Timer darf nicht festhängen
 
         if (e.PropertyName == nameof(MainViewModel.DetailText) && _vm.DetailText != _lastDetailText)
         {
@@ -204,7 +204,7 @@ public partial class OverlayView : UserControl
         else if (int.TryParse(tag, out var digit)) _vm.NumberPadDigit(digit);
     }
 
-    /// <summary>Farbtasten-Buttons in der FuÃŸzeile der Kanalliste (Tag = 1â€¦4).</summary>
+    /// <summary>Farbtasten-Buttons in der Fußzeile der Kanalliste (Tag = 1…4).</summary>
     void OnToggleFavMoveMode(object? sender, RoutedEventArgs e) { e.Handled = true; _vm.ToggleFavMoveMode(); }
     void OnToggleFavorite(object? sender, RoutedEventArgs e)
     {
@@ -225,7 +225,7 @@ public partial class OverlayView : UserControl
     {
         _vm.NotifyMouseActivity();
 
-        // Mausrad auÃŸerhalb aller Fenster (freie BildflÃ¤che): LautstÃ¤rke
+        // Mausrad außerhalb aller Fenster (freie Bildfläche): Lautstärke
         bool insidePanel = e.Source is Visual pv
             && pv.GetSelfAndVisualAncestors().Any(a => a is Control pc && pc.Classes.Contains("panel"));
         if (!insidePanel)
@@ -235,23 +235,23 @@ public partial class OverlayView : UserControl
             return;
         }
 
-        // Mausrad Ã¼ber dem Langen EPG scrollt dessen Text (macht das ScrollViewer selbst)
+        // Mausrad über dem Langen EPG scrollt dessen Text (macht das ScrollViewer selbst)
         if (e.Source is Visual longSource
             && longSource.GetSelfAndVisualAncestors().Any(a => a is Control lc && lc.Classes.Contains("longepg")))
         {
-            if (IsOverInfoEpg(e.Source)) _vm.KeepInfoBar();   // Scrollen hÃ¤lt die Infobar offen
+            if (IsOverInfoEpg(e.Source)) _vm.KeepInfoBar();   // Scrollen hält die Infobar offen
             return;
         }
 
         // Mausrad im EPG-Fenster rechts der Kanalliste (Sendungen, auch leerer Bereich/Titel; nur der Text des Langen EPG
-        // scrollt selbst) wÃ¤hlt die Sendung, sonst den Sender
+        // scrollt selbst) wählt die Sendung, sonst den Sender
         bool overEvents = e.Source is Visual v
             && v.GetSelfAndVisualAncestors().Any(a => a is Control c && (c.Classes.Contains("eventspane") || c.Classes.Contains("detailarea")));
         _vm.Wheel(e.Delta.Y, overEvents);
         e.Handled = true;
     }
 
-    /// <summary>Mittlere Maustaste bzw. Scrollrad-Klick: MenÃ¼ (nur im TV-Bild, siehe ViewModel.ToggleMenu).</summary>
+    /// <summary>Mittlere Maustaste bzw. Scrollrad-Klick: Menü (nur im TV-Bild, siehe ViewModel.ToggleMenu).</summary>
     void OnMiddlePressed(object? sender, PointerPressedEventArgs e)
     { if (_vm.ModalDialogOpen) { e.Handled = true; return; }
         if (e.GetCurrentPoint(this).Properties.PointerUpdateKind != PointerUpdateKind.MiddleButtonPressed) return;
@@ -262,7 +262,7 @@ public partial class OverlayView : UserControl
         e.Handled = true;
     }
 
-    /// <summary>Rechtsklick im TV-Bild: Info (bei sichtbarer Infobar: EPG), kurz verzÃ¶gert; rechter Doppelklick: letzter Sender.</summary>
+    /// <summary>Rechtsklick im TV-Bild: Info (bei sichtbarer Infobar: EPG), kurz verzögert; rechter Doppelklick: letzter Sender.</summary>
     public void RightClick()
     {
         var now = DateTime.UtcNow;
@@ -279,8 +279,8 @@ public partial class OverlayView : UserControl
     }
 
     /// <summary>
-    /// Linksklick auf freie FlÃ¤che (vom Overlay und vom Hauptfenster aufgerufen):
-    /// Doppelklick = Vollbild, Einzelklick im TV-Bild = Kanalliste (kurz verzÃ¶gert).
+    /// Linksklick auf freie Fläche (vom Overlay und vom Hauptfenster aufgerufen):
+    /// Doppelklick = Vollbild, Einzelklick im TV-Bild = Kanalliste (kurz verzögert).
     /// </summary>
     public void BackgroundLeftClick(int clickCount)
     {
@@ -316,7 +316,7 @@ public partial class OverlayView : UserControl
                         return;
                     }
 
-            // Rechtsklick auf die Infobar oder ihren Langen EPG: Infobar schlieÃŸen
+            // Rechtsklick auf die Infobar oder ihren Langen EPG: Infobar schließen
             if (_vm.Mode == UiMode.Tv && _vm.InfoBarVisible && IsOverInfoBar(e.Source))
             {
                 _vm.CloseInfoBar();
@@ -378,7 +378,7 @@ public partial class OverlayView : UserControl
             return;
         }
 
-        // Klick neben die offene Liste / das MenÃ¼: schlieÃŸen
+        // Klick neben die offene Liste / das Menü: schließen
         if (_vm.Mode != UiMode.Tv)
         {
             _vm.CloseCurrentView();
@@ -386,7 +386,7 @@ public partial class OverlayView : UserControl
             return;
         }
 
-        // freie FlÃ¤che: Doppelklick = Vollbild, Einzelklick im TV-Bild = Kanalliste (verzÃ¶gert)
+        // freie Fläche: Doppelklick = Vollbild, Einzelklick im TV-Bild = Kanalliste (verzögert)
         BackgroundLeftClick(e.ClickCount);
         e.Handled = true;
     }

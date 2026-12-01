@@ -27,7 +27,7 @@ public static class MobileDialogs
         {
             Focusable = false,
             IsTabStop = false,
-            Content = new Viewbox { Width = 18, Height = 18, Child = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M20,11H7.83L13.42,5.41L12,4L4,12L12,20L13.41,18.59L7.83,13H20V11Z"), Stretch = Stretch.Uniform } },
+            Content = new Viewbox { Width = 18, Height = 18, Child = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M20,11H7.83L13.42,5.41L12,4L4,12L12,20L13.41,18.59L7.83,13H20V11Z"), Fill = Brushes.White, Stretch = Stretch.Uniform } },
             Width = 46,
             Height = 46,
             Padding = new Thickness(0),
@@ -194,10 +194,10 @@ public static class MobileDialogs
                 var text = await AvaloniaFilePicker.PickTextFileAsync(loadM3uBtn, "Playlist laden (*.m3u / *.m3u8)", "*.m3u", "*.m3u8");
                 if (string.IsNullOrWhiteSpace(text)) return;
                 var items = Playlist.Parse(text);
-                if (items.Count == 0) { statusLbl.Text = "UngÃƒÂ¼ltige oder leere M3U-Playlist."; return; }
+                if (items.Count == 0) { statusLbl.Text = "UngÃ¼ltige oder leere M3U-Playlist."; return; }
                 Directory.CreateDirectory(AppPaths.DataDirectory);
                 File.WriteAllText(AppPaths.PlaylistFile, text, System.Text.Encoding.UTF8);
-                statusLbl.Text = $"Playlist geladen ({items.Count} EintrÃƒÂ¤ge).";
+                statusLbl.Text = $"Playlist geladen ({items.Count} EintrÃ¤ge).";
             }
             catch (Exception ex) { statusLbl.Text = "Fehler: " + ex.Message; }
         };
