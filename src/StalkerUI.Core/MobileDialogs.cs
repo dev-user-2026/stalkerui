@@ -193,10 +193,10 @@ public static class MobileDialogs
                 var text = await AvaloniaFilePicker.PickTextFileAsync(loadM3uBtn, "Playlist laden (*.m3u / *.m3u8)", "*.m3u", "*.m3u8");
                 if (string.IsNullOrWhiteSpace(text)) return;
                 var items = Playlist.Parse(text);
-                if (items.Count == 0) { statusLbl.Text = "Ungültige oder leere M3U-Playlist."; return; }
+                if (items.Count == 0) { statusLbl.Text = "UngÃ¼ltige oder leere M3U-Playlist."; return; }
                 Directory.CreateDirectory(AppPaths.DataDirectory);
                 File.WriteAllText(AppPaths.PlaylistFile, text, System.Text.Encoding.UTF8);
-                statusLbl.Text = $"Playlist geladen ({items.Count} Einträge).";
+                statusLbl.Text = $"Playlist geladen ({items.Count} EintrÃ¤ge).";
             }
             catch (Exception ex) { statusLbl.Text = "Fehler: " + ex.Message; }
         };

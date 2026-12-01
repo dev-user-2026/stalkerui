@@ -96,7 +96,7 @@
     <Style Selector="Border.row.hovered">
       <Setter Property="Background" Value="#453C78C8"/>
     </Style>
-    <!-- Navigationsschaltflächen im Listenkopf: erst bei Hover über dem Kopf sichtbar (auf Touch-Geräten immer) -->
+    <!-- NavigationsschaltflÃ¤chen im Listenkopf: erst bei Hover Ã¼ber dem Kopf sichtbar (auf Touch-GerÃ¤ten immer) -->
     <Style Selector="StackPanel.navbar">
       <Setter Property="Opacity" Value="1"/>
       <Setter Property="Transitions">
@@ -118,7 +118,10 @@
       <Setter Property="Background" Value="#FFC62828"/>
     </Style>
     <Style Selector="Button:disabled">
-      <Setter Property="Opacity" Value="0.32"/>
+      <Setter Property="Opacity" Value="0.35"/>
+    </Style>
+    <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Opacity" Value="0.35"/>
     </Style>
     <Style Selector="Border.chip">
       <Setter Property="Background" Value="#FF2A3A5C"/>
