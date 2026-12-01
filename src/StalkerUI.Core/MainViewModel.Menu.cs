@@ -90,7 +90,6 @@ public sealed partial class MainViewModel
             new Row { Left = "7", Title = Loc.T("menu_sat_import"), Right = _satBouquets.Count > 0 ? $"{_satBouquets.Count} Bouquets" : "", Action = () => { SaveMenuSelection(); CloseMenu(); SatImportDialogRequested?.Invoke(); } },
             new Row { Left = "8", Title = Loc.T("menu_keys"), Right = "�", Action = () => PushMenu("menu_keys", KeyRows) },
             new Row { Left = "9", Title = Loc.T("menu_version"), Right = AppInfo.Version },
-            new Row { Left = "0", Title = Loc.T("menu_quit"), Action = () => ExitRequested?.Invoke() },
         };
     }
 

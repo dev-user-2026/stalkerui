@@ -11,11 +11,10 @@
     <StreamGeometry x:Key="IconX">M15,9.5 L21,14.5 M21,9.5 L15,14.5</StreamGeometry>
     <DataTemplate x:Key="RowTemplate">
       <Border Classes="row" Classes.selected="{Binding IsSelected}" Classes.hovered="{Binding IsHovered}">
-        <Grid ColumnDefinitions="34,*,Auto" RowDefinitions="Auto,6">
-          <TextBlock Text="{Binding Left}" Foreground="#FF9DB7E0" FontWeight="SemiBold"/>
-          <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
-          <TextBlock Grid.Column="2" Text="{Binding Right}" MaxWidth="320" TextTrimming="CharacterEllipsis" Foreground="#FFC8D4EA" HorizontalAlignment="Right"/>
-          <ProgressBar Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding Progress}" Maximum="100" Height="4" MinHeight="4" Margin="0,2,0,0" VerticalAlignment="Center" Foreground="#FFB9D4F7" Background="#40FFFFFF" IsVisible="{Binding ShowProgress}"/>
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,6">
+          <TextBlock Grid.Column="0" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Grid.Column="1" Text="{Binding Right}" MaxWidth="320" TextTrimming="CharacterEllipsis" Foreground="#FFC8D4EA" HorizontalAlignment="Right"/>
+          <ProgressBar Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Value="{Binding Progress}" Maximum="100" Height="4" MinHeight="4" Margin="0,2,0,0" VerticalAlignment="Center" Foreground="#FFB9D4F7" Background="#40FFFFFF" IsVisible="{Binding ShowProgress}"/>
         </Grid>
       </Border>
     </DataTemplate>
