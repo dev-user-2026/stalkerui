@@ -104,14 +104,14 @@ public sealed class VideoPlayer : IVideoPlayer
 
     // ───────────── Wächter: Ton lief, wird aber nicht mehr ausgegeben ─────────────
     readonly System.Threading.Timer _watch;
-    int _lastPlayed = -1, _lastRead = -1, _stalledChecks, _freezeChecks;
+    int _lastPlayed = -1, _lastRead = -1, _lastDecodedVideo = -1, _stalledChecks, _freezeChecks, _bufferChecks;
     bool _audioSeen;
     DateTime _lastStallEvent = DateTime.MinValue;
 
     void ResetWatch()
     {
-        _lastPlayed = _lastRead = -1;
-        _stalledChecks = 0; _freezeChecks = 0;
+        _lastPlayed = _lastRead = _lastDecodedVideo = -1;
+        _stalledChecks = 0; _freezeChecks = 0; _bufferChecks = 0;
         _audioSeen = false;
     }
 
@@ -124,45 +124,66 @@ public sealed class VideoPlayer : IVideoPlayer
     {
         try
         {
-            if (MediaPlayer.State != VLCState.Playing || _mute || _volume == 0) { ResetWatch(); return; }
+            var state = MediaPlayer.State;
+            if (state == VLCState.Buffering)
+            {
+                if (++_bufferChecks >= 3)
+                {
+                    _bufferChecks = 0;
+                    ResetWatch();
+                    Error?.Invoke();
+                }
+                return;
+            }
+            _bufferChecks = 0;
+
+            if (state != VLCState.Playing) { ResetWatch(); return; }
 
             using var media = MediaPlayer.Media;
             if (media == null) return;
             var s = media.Statistics;
 
-            // Laufender Stream abgebrochen / eingefroren (weder neue Bytes noch neue Videoframes)
-            if (_lastRead > 0 && s.ReadBytes == _lastRead && s.DecodedVideo > 0)
+            // Standbild / Stream hängt (weder neue Videoframes noch neue Bytes über 4 Sekunden)
+            bool videoFrozen = _lastDecodedVideo > 0 && s.DecodedVideo == _lastDecodedVideo;
+            bool bytesFrozen = _lastRead > 0 && s.ReadBytes == _lastRead && s.DecodedVideo > 0;
+            if (videoFrozen || bytesFrozen)
             {
                 if (++_freezeChecks >= 2)
                 {
-                    _freezeChecks = 0;
+                    ResetWatch();
                     Error?.Invoke();
                     return;
                 }
             }
             else _freezeChecks = 0;
-            bool streamAlive = (_lastRead >= 0 && s.ReadBytes > _lastRead) || s.DecodedVideo > 15;
-            bool audioPlayed = s.PlayedAudioBuffers > _lastPlayed && s.DecodedAudio > 0;
-            if (audioPlayed && _lastPlayed >= 0) _audioSeen = true;
 
-            if (streamAlive && !audioPlayed)
+            if (!_mute && _volume > 0)
             {
-                _stalledChecks++;
-                if (!_audioSeen && _stalledChecks == 1)
+                bool streamAlive = (_lastRead >= 0 && s.ReadBytes > _lastRead) || s.DecodedVideo > 15;
+                bool audioPlayed = s.PlayedAudioBuffers > _lastPlayed && s.DecodedAudio > 0;
+                if (audioPlayed && _lastPlayed >= 0) _audioSeen = true;
+
+                if (streamAlive && !audioPlayed)
                 {
-                    EnsureAudioTrack(tryNext: true);
+                    _stalledChecks++;
+                    if (!_audioSeen && _stalledChecks == 1)
+                    {
+                        EnsureAudioTrack(tryNext: true);
+                    }
+                    else if (_stalledChecks >= 2 && DateTime.Now - _lastStallEvent > TimeSpan.FromSeconds(8))
+                    {
+                        _lastStallEvent = DateTime.Now;
+                        _stalledChecks = 0;
+                        AudioStalled?.Invoke();
+                    }
                 }
-                else if (_stalledChecks >= 2 && DateTime.Now - _lastStallEvent > TimeSpan.FromSeconds(8))
-                {
-                    _lastStallEvent = DateTime.Now;
-                    _stalledChecks = 0; _freezeChecks = 0;
-                    AudioStalled?.Invoke();
-                }
+                else _stalledChecks = 0;
             }
-            else _stalledChecks = 0; _freezeChecks = 0;
+            else _stalledChecks = 0;
 
             _lastPlayed = s.PlayedAudioBuffers;
             _lastRead = s.ReadBytes;
+            _lastDecodedVideo = s.DecodedVideo;
         }
         catch { /* Player gerade im Umbau – beim nächsten Durchlauf erneut */ }
     }
