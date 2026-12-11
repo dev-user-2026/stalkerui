@@ -222,6 +222,7 @@ public sealed class MobileMainView : UserControl
                 _vm.ReopenMainMenu();
             }
         };
+        _vm.RemoteLearnRequested += async () => { _vm.ModalDialogOpen = true; try { await RemoteLearnDialog.ShowAsync(this); } catch (Exception ex) { AppLog.Write(ex); } finally { _vm.ModalDialogOpen = false; Focus(); _vm.ReopenMainMenu(); } };
         _vm.AddLanguageRequested += async () =>
         {
             _vm.ModalDialogOpen = true;

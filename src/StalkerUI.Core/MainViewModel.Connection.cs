@@ -65,6 +65,7 @@ public sealed partial class MainViewModel
 
     public event Action? PortalManagerRequested;
     public event Action? AddLanguageRequested;
+    public event Action? RemoteLearnRequested;
 
     public async Task UpdateAllPortalsEpgAsync()
     {

@@ -232,5 +232,5 @@
     "tip_menu":  "Main Menu (M)",
     "tip_fullscreen":  "Fullscreen"
 ,
-    "menu_version": "Version"
+    "menu_version": "Version", "menu_remote_learn": "Learn remote keys", "dlg_remote_title": "Learn remote keys", "btn_rem_learn": "Learn", "btn_rem_clear": "Clear", "btn_rem_reset": "Reset all", "rem_hint_idle": "Select an action and press “Learn” (or Enter / double-click).", "rem_press_key": "Now press the remote button for “{0}” …", "rem_learned": "Saved “{0}”: {1}", "rem_cleared": "Cleared binding for “{0}”.", "rem_reset_done": "All learned remote bindings cleared.", "rem_red": "Red (F1)", "rem_green": "Green (F2)", "rem_yellow": "Yellow (F3)", "rem_blue": "Blue (F4)", "rem_menu": "Menu (M)", "rem_epg": "EPG / Guide (E)", "rem_info": "Info (I)", "rem_fav": "Favorite (F)", "rem_ch_up": "Channel +", "rem_ch_down": "Channel −", "rem_vol_up": "Volume +", "rem_vol_down": "Volume −", "rem_mute": "Mute", "rem_ok": "OK / Select", "rem_back": "Back"
 }

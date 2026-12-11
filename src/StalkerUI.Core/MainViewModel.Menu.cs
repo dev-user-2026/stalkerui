@@ -201,6 +201,7 @@ public sealed partial class MainViewModel
         }),
         LanguageRow("6"),
         new Row { Left = "9", Title = Loc.T("menu_add_language"), Right = "\u203A", Action = () => { SaveMenuSelection(); CloseMenu(); AddLanguageRequested?.Invoke(); } },
+        new Row { Left = "10", Title = Loc.T("menu_remote_learn"), Right = "\u203A", Action = () => { SaveMenuSelection(); CloseMenu(); RemoteLearnRequested?.Invoke(); } },
     }.Concat(OperatingSystem.IsAndroid() ? new[] { AudioOutputRow("7") } : new[] { VideoBackendRow("7") }).ToList();
 
     List<Row> InfoRows()

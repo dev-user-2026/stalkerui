@@ -232,5 +232,5 @@
     "tip_menu":  "Hauptmenü (M)",
     "tip_fullscreen":  "Vollbild"
 ,
-    "menu_version": "Version"
+    "menu_version": "Version", "menu_remote_learn": "Fernbedienung anlernen", "dlg_remote_title": "Fernbedienung anlernen", "btn_rem_learn": "Anlernen", "btn_rem_clear": "Löschen", "btn_rem_reset": "Zurücksetzen", "rem_hint_idle": "Funktion wählen und „Anlernen“ drücken (oder Enter/Doppelklick).", "rem_press_key": "Bitte jetzt gewünschte Taste für „{0}“ drücken …", "rem_learned": "„{0}“ gespeichert: {1}", "rem_cleared": "Belegung für „{0}“ gelöscht.", "rem_reset_done": "Alle angelernten Tasten zurückgesetzt.", "rem_red": "Rot (F1)", "rem_green": "Grün (F2)", "rem_yellow": "Gelb (F3)", "rem_blue": "Blau (F4)", "rem_menu": "Menü (M)", "rem_epg": "EPG / Guide (E)", "rem_info": "Info (I)", "rem_fav": "Favorit (F)", "rem_ch_up": "Kanal +", "rem_ch_down": "Kanal −", "rem_vol_up": "Lautstärke +", "rem_vol_down": "Lautstärke −", "rem_mute": "Stumm", "rem_ok": "OK / Auswahl", "rem_back": "Zurück"
 }
