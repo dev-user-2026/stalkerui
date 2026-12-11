@@ -2,9 +2,10 @@ using Avalonia.Input;
 namespace StalkerUI;
 public sealed partial class MainViewModel
 {
-    public bool OnKey(Key key, KeyModifiers modifiers = KeyModifiers.None)
+    public bool OnKey(Key key, KeyModifiers modifiers = KeyModifiers.None, PhysicalKey physicalKey = PhysicalKey.None)
     {
         if (EpgModalVisible) return true;
+        key = RemoteKeyMapper.Resolve(key, physicalKey);
         switch (Mode)
         {
             case UiMode.Tv: KeyTv(key); return true;

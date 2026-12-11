@@ -392,7 +392,7 @@ SnapshotHelper.SaveSnapshot(RootGrid, _overlay is { IsVisible: true, Content: Vi
         if (e.Key == Key.F11)
             ToggleFullscreen();
         else
-            _vm.OnKey(e.Key, e.KeyModifiers);
+            _vm.OnKey(e.Key, e.KeyModifiers, e.PhysicalKey);
         e.Handled = true;
     }
     PixelPoint? _lastNormalPos;

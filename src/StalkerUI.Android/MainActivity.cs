@@ -92,6 +92,30 @@ public class MainActivity : AvaloniaMainActivity<App>
         MobileMainView.Current?.OnAppResume();
     }
 
+    public override bool DispatchKeyEvent(KeyEvent? e)
+    {
+        if (e != null && e.Action == KeyEventActions.Down)
+        {
+            var mapped = e.KeyCode switch
+            {
+                Keycode.ProgRed => Avalonia.Input.Key.F1,
+                Keycode.ProgGreen => Avalonia.Input.Key.F2,
+                Keycode.ProgYellow => Avalonia.Input.Key.F3,
+                Keycode.ProgBlue => Avalonia.Input.Key.F4,
+                Keycode.Guide => Avalonia.Input.Key.E,
+                Keycode.Info => Avalonia.Input.Key.I,
+                Keycode.Menu => Avalonia.Input.Key.M,
+                _ => Avalonia.Input.Key.None
+            };
+            if (mapped != Avalonia.Input.Key.None && MobileMainView.Current != null)
+            {
+                MobileMainView.Current.SendMappedKey(mapped);
+                return true;
+            }
+        }
+        return base.DispatchKeyEvent(e);
+    }
+
     // Zurück: erst Dialog/Menü/Liste schließen, im TV-Bild die App beenden
 #pragma warning disable CA1422
     public override void OnBackPressed()

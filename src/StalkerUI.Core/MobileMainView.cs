@@ -107,7 +107,7 @@ public sealed class MobileMainView : UserControl
         KeyDown += (_, e) =>
         {
             if (_dialogHost.IsVisible || e.Source is TextBox) return;
-            _vm.OnKey(e.Key, e.KeyModifiers);
+            _vm.OnKey(e.Key, e.KeyModifiers, e.PhysicalKey);
             e.Handled = true;
         };
 
@@ -244,6 +244,7 @@ public sealed class MobileMainView : UserControl
             }
         };
     }
+    public void SendMappedKey(Key k) => _vm.OnKey(k);
     public bool HandleBack()
     {
         if (_activeMobileModal != null) { CloseMobileModal(reopenMenu: true); return true; }
