@@ -42,7 +42,7 @@ public sealed partial class MainViewModel
         {
             if (value <= 100 || Math.Abs(_viewportHeight - value) < 1) return;
             _viewportHeight = value;
-            int rows = Math.Max(12, (int)Math.Floor((ListHeight - 122) / 31.5));
+            int rows = Math.Max(10, (int)Math.Floor((ListHeight - 122) / 35.0));
             ChannelPager.SetPageSize(rows);
             EpgPager.SetPageSize(rows);
             EventPager.SetPageSize(Math.Max(4, rows / 3));

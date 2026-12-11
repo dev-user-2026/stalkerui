@@ -67,6 +67,7 @@ public sealed class MobileMainView : UserControl
         }
 
         // Oberfläche in fester Designgröße, auf den Bildschirm skaliert
+        _vm.ViewportHeight = 720;
         _overlay = new OverlayView(_vm) { Width = 1280, Height = 720 };
         _overlay.SetTouchMode(true);
         root.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Child = _overlay });
