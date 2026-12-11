@@ -20,13 +20,13 @@
     </DataTemplate>
     <DataTemplate x:Key="CompactRowTemplate">
       <Border Classes="row" Classes.selected="{Binding IsSelected}" Classes.hovered="{Binding IsHovered}" Classes.grabbed="{Binding IsGrabbed}" MinHeight="30" Padding="10,2,6,2">
-        <Grid ColumnDefinitions="64,*,Auto,Auto" RowDefinitions="Auto,5">
+        <Grid ColumnDefinitions="58,0.85*,1.15*,Auto" RowDefinitions="Auto,5">
           <TextBlock Grid.Column="0" Text="{Binding Left}" FontSize="15" Foreground="#FF9DB7E0" FontWeight="SemiBold" VerticalAlignment="Center"/>
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-            <Path IsVisible="{Binding IsPlaying}" Data="M 0,0 L 7,4.5 L 0,9 Z" Fill="White" Width="7" Height="9" Stretch="Uniform" VerticalAlignment="Center"/>
-            <TextBlock Text="{Binding Title}" FontSize="15" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-          </StackPanel>
-          <TextBlock Grid.Column="2" Text="{Binding Right}" FontSize="14" MaxWidth="215" TextTrimming="CharacterEllipsis" Foreground="#FFC8D4EA" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+          <Grid Grid.Column="1" ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+            <Path Grid.Column="0" IsVisible="{Binding IsPlaying}" Data="M 0,0 L 7,4.5 L 0,9 Z" Fill="White" Width="7" Height="9" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="15" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+          </Grid>
+          <TextBlock Grid.Column="2" Text="{Binding Right}" FontSize="14" TextTrimming="CharacterEllipsis" Foreground="#FFC8D4EA" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,4,0"/>
           <Button Grid.Column="3" IsVisible="{Binding ShowStar}" IsEnabled="{Binding NormalListActionsEnabled}" Click="OnToggleFavorite" Focusable="False" IsTabStop="False" Width="26" Height="24" Padding="4,0,0,0" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" VerticalAlignment="Center" Cursor="Hand">
             <Canvas Width="16" Height="16"><Path Fill="{Binding StarBrush}" Data="M 8,0.5 L 10.2,5.4 L 15.6,6.0 L 11.5,9.6 L 12.7,15.0 L 8,12.1 L 3.3,15.0 L 4.5,9.6 L 0.4,6.0 L 5.8,5.4 Z"/></Canvas>
           </Button>
