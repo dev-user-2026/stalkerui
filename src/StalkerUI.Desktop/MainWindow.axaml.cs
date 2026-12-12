@@ -237,7 +237,7 @@ public partial class MainWindow : Window
 
             e.Handled = true;
         };
-        PointerMoved += (_, _) => _vm.NotifyMouseActivity();
+        PointerMoved += (_, _) => { _vm.NotifyMouseActivity(); FocusOnMouseHover(); };
         PropertyChanged += (_, e) =>
         {
             if (e.Property == WindowStateProperty)
@@ -320,6 +320,7 @@ public partial class MainWindow : Window
     void ShowOverlay()
     {
         _overlay = new OverlayWindow(_vm);
+        _overlay.PointerMoved += (_, _) => FocusOnMouseHover();
         _overlay.AddHandler(KeyDownEvent, OnKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel | Avalonia.Interactivity.RoutingStrategies.Bubble);
         _overlay.ToggleFullscreenRequested += ToggleFullscreen;
         _overlay.Opened += (_, _) => SyncOverlay(force: true);   // erst jetzt ist das Fenster beim Fenstermanager angemeldet
@@ -375,6 +376,25 @@ public partial class MainWindow : Window
         var handle = TryGetPlatformHandle();
         return handle != null && handle.HandleDescriptor == "XID"
             && X11Native.TryGetClientOrigin(handle.Handle, out origin);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr hWnd);
+    DateTime _lastHoverFocusUtc = DateTime.MinValue;
+
+    void FocusOnMouseHover()
+    {
+        if (_vm.ModalDialogOpen || IsActive || !IsVisible) return;
+        var now = DateTime.UtcNow;
+        if ((now - _lastHoverFocusUtc).TotalMilliseconds < 300) return;
+        _lastHoverFocusUtc = now;
+        Activate();
+        Focus();
+        if (OperatingSystem.IsWindows() && TryGetPlatformHandle()?.Handle is { } h && h != IntPtr.Zero)
+        {
+            BringWindowToTop(h);
+            SetForegroundWindow(h);
+        }
     }
 
     void ToggleFullscreen() =>
