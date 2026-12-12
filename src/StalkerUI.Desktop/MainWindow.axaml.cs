@@ -320,7 +320,7 @@ public partial class MainWindow : Window
     void ShowOverlay()
     {
         _overlay = new OverlayWindow(_vm);
-        _overlay.PointerMoved += (_, _) => FocusOnMouseHover();
+        _overlay.AddHandler(PointerMovedEvent, (_, _) => FocusOnMouseHover(), Avalonia.Interactivity.RoutingStrategies.Tunnel | Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
         _overlay.AddHandler(KeyDownEvent, OnKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel | Avalonia.Interactivity.RoutingStrategies.Bubble);
         _overlay.ToggleFullscreenRequested += ToggleFullscreen;
         _overlay.Opened += (_, _) => SyncOverlay(force: true);   // erst jetzt ist das Fenster beim Fenstermanager angemeldet
@@ -380,6 +380,14 @@ public partial class MainWindow : Window
 
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr hWnd);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, IntPtr lpdwProcessId);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    struct FLASHWINFO { public uint cbSize; public IntPtr hwnd; public uint dwFlags; public uint uCount; public uint dwTimeout; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool FlashWindowEx(ref FLASHWINFO pwfi);
+
     DateTime _lastHoverFocusUtc = DateTime.MinValue;
 
     void FocusOnMouseHover()
@@ -388,13 +396,27 @@ public partial class MainWindow : Window
         var now = DateTime.UtcNow;
         if ((now - _lastHoverFocusUtc).TotalMilliseconds < 300) return;
         _lastHoverFocusUtc = now;
-        Activate();
-        Focus();
+
         if (OperatingSystem.IsWindows() && TryGetPlatformHandle()?.Handle is { } h && h != IntPtr.Zero)
         {
-            BringWindowToTop(h);
-            SetForegroundWindow(h);
+            var fg = GetForegroundWindow();
+            uint fgThread = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, IntPtr.Zero) : 0;
+            uint curThread = GetCurrentThreadId();
+            bool attached = fgThread != 0 && fgThread != curThread && AttachThreadInput(curThread, fgThread, true);
+            try
+            {
+                BringWindowToTop(h);
+                SetForegroundWindow(h);
+            }
+            finally
+            {
+                if (attached) AttachThreadInput(curThread, fgThread, false);
+            }
+            var fw = new FLASHWINFO { cbSize = (uint)System.Runtime.InteropServices.Marshal.SizeOf<FLASHWINFO>(), hwnd = h, dwFlags = 0, uCount = 0, dwTimeout = 0 };
+            FlashWindowEx(ref fw);
         }
+        Activate();
+        Focus();
     }
 
     void ToggleFullscreen() =>
