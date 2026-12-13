@@ -45,20 +45,22 @@
       <TextBlock Classes="status" Classes.ok="{Binding Connected}" Text="{Binding TopRemainingText}" IsVisible="{Binding TopRemainingVisible}" FontSize="18" HorizontalAlignment="Center"/>
       <TextBlock Classes="status" Classes.ok="{Binding Connected}" Text="{Binding TopActionHint}" IsVisible="{Binding TopActionVisible}" FontSize="15" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="960" Margin="0,2,0,0"/>
     </StackPanel>
-    <WrapPanel IsVisible="{Binding HintVisible}" VerticalAlignment="Bottom" HorizontalAlignment="Center" MaxWidth="1100" Margin="0,0,0,14" Opacity="0.85">
-      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Up" Click="OnKeyButton" Content="{local:T hint_chan_up}"/>
-      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Down" Click="OnKeyButton" Content="{local:T hint_chan_down}"/>
-      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Left" Click="OnKeyButton" ToolTip.Tip="{local:T tip_vol_down}"><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Text="←" Foreground="White"/><Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="{StaticResource IconSpkBody}" Fill="White"/><Path Data="{StaticResource IconWave1}" Stroke="White" StrokeThickness="2" StrokeLineCap="Round"/></Canvas></Viewbox></StackPanel></Button>
-      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Right" Click="OnKeyButton" ToolTip.Tip="{local:T tip_vol_up}"><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Text="→" Foreground="White"/><Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="{StaticResource IconSpkBody}" Fill="White"/><Path Data="{StaticResource IconWave1}" Stroke="White" StrokeThickness="2" StrokeLineCap="Round"/><Path Data="{StaticResource IconWave2}" Stroke="White" StrokeThickness="2" StrokeLineCap="Round"/></Canvas></Viewbox></StackPanel></Button>
-      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Space" Click="OnKeyButton" ToolTip.Tip="{local:T tip_mute}"><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Text="Space" Foreground="White"/><Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="{StaticResource IconSpkBody}" Fill="White"/><Path Data="{StaticResource IconX}" Stroke="White" StrokeThickness="2" StrokeLineCap="Round"/></Canvas></Viewbox></StackPanel></Button>
-      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Enter" Click="OnKeyButton" Content="{local:T hint_chanlist}"/>
-      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="E" Click="OnKeyButton" Content="E EPG"/>
-      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="I" Click="OnKeyButton" Content="I Info"/>
-      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="pad" Click="OnKeyButton" Content="{local:T hint_digits}"/>
-      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="M" Click="OnKeyButton" Content="{local:T hint_menu}"/>
-      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="F11" Click="OnKeyButton" Content="{local:T hint_fullscreen}"/>
-      <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Escape" Click="OnKeyButton" Content="{local:T hint_quit}"/>
-    </WrapPanel>
+    <Border IsVisible="{Binding HintVisible}" VerticalAlignment="Bottom" HorizontalAlignment="Center" MaxWidth="1120" Margin="0,0,0,14" Background="#B80A101E" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="10" Padding="6,4">
+      <WrapPanel HorizontalAlignment="Center">
+        <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Up" Click="OnKeyButton" Content="{local:T hint_chan_up}"/>
+        <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Down" Click="OnKeyButton" Content="{local:T hint_chan_down}"/>
+        <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Left" Click="OnKeyButton" ToolTip.Tip="{local:T tip_vol_down}"><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Text="←" Foreground="White"/><Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="{StaticResource IconSpkBody}" Fill="White"/><Path Data="{StaticResource IconWave1}" Stroke="White" StrokeThickness="2" StrokeLineCap="Round"/></Canvas></Viewbox></StackPanel></Button>
+        <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Right" Click="OnKeyButton" ToolTip.Tip="{local:T tip_vol_up}"><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Text="→" Foreground="White"/><Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="{StaticResource IconSpkBody}" Fill="White"/><Path Data="{StaticResource IconWave1}" Stroke="White" StrokeThickness="2" StrokeLineCap="Round"/><Path Data="{StaticResource IconWave2}" Stroke="White" StrokeThickness="2" StrokeLineCap="Round"/></Canvas></Viewbox></StackPanel></Button>
+        <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Space" Click="OnKeyButton" ToolTip.Tip="{local:T tip_mute}"><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Text="Space" Foreground="White"/><Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="{StaticResource IconSpkBody}" Fill="White"/><Path Data="{StaticResource IconX}" Stroke="White" StrokeThickness="2" StrokeLineCap="Round"/></Canvas></Viewbox></StackPanel></Button>
+        <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Enter" Click="OnKeyButton" Content="{local:T hint_chanlist}"/>
+        <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="E" Click="OnKeyButton" Content="E EPG"/>
+        <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="I" Click="OnKeyButton" Content="I Info"/>
+        <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="pad" Click="OnKeyButton" Content="{local:T hint_digits}"/>
+        <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="M" Click="OnKeyButton" Content="{local:T hint_menu}"/>
+        <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="F11" Click="OnKeyButton" Content="{local:T hint_fullscreen}"/>
+        <Button Classes="hint" Focusable="False" IsTabStop="False" Tag="Escape" Click="OnKeyButton" Content="{local:T hint_quit}"/>
+      </WrapPanel>
+    </Border>
     <Border Classes="panel" Background="{Binding PanelBrush}" IsVisible="{Binding NumberPadVisible}" HorizontalAlignment="Center" VerticalAlignment="Center" Width="300" Padding="16">
       <StackPanel Spacing="12">
         <Border Background="#99000000" CornerRadius="8" Padding="12,6" MinHeight="66"><TextBlock Text="{Binding NumberBuffer}" FontSize="44" FontWeight="Bold" Foreground="#FF7FB0F0" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>

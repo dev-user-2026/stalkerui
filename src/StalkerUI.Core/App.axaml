@@ -51,8 +51,8 @@
       <Setter Property="Background" Value="#33FFFFFF"/>
     </Style>
     <Style Selector="Button.hint">
-      <Setter Property="Background" Value="#33000000"/>
-      <Setter Property="Foreground" Value="#FFC8D4EA"/>
+      <Setter Property="Background" Value="#4D162036"/>
+      <Setter Property="Foreground" Value="#FFFFFFFF"/>
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="MinHeight" Value="38"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
