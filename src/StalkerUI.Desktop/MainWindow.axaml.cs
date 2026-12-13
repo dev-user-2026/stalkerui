@@ -15,7 +15,7 @@ public partial class MainWindow : Window
     // deshalb wird das Overlay nach dem Start einige Sekunden lang nachsynchronisiert.
     readonly DispatcherTimer _syncTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     readonly DispatcherTimer _savePlacementTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
-    bool _windowOpened;
+    bool _windowOpened, _allowClose;
     int _syncTicks;
 
     public MainWindow()
@@ -30,7 +30,10 @@ public partial class MainWindow : Window
             try
             {
                 if (await MobileDialogs.ConfirmAsync(this, Loc.T("menu_quit"), Loc.T("quit_confirm_msg")))
+                {
+                    _allowClose = true;
                     Close();
+                }
             }
             finally
             {
@@ -289,7 +292,36 @@ public partial class MainWindow : Window
             Focus();
             await _vm.StartAsync();
         };
-        Closing += (_, _) => SaveWindowPlacement(); Closed += (_, _) => _vm.Dispose();
+        Closing += async (_, e) =>
+        {
+            if (!_allowClose)
+            {
+                e.Cancel = true;
+                if (_vm.ModalDialogOpen) return;
+                _vm.ModalDialogOpen = true;
+                try
+                {
+                    if (await MobileDialogs.ConfirmAsync(this, Loc.T("menu_quit"), Loc.T("quit_confirm_msg")))
+                    {
+                        _allowClose = true;
+                        SaveWindowPlacement();
+                        Close();
+                    }
+                }
+                finally
+                {
+                    _vm.ModalDialogOpen = false;
+                    if (!_allowClose)
+                    {
+                        Activate();
+                        if (_overlay != null) SyncOverlay(force: true);
+                    }
+                }
+                return;
+            }
+            SaveWindowPlacement();
+        };
+        Closed += (_, _) => _vm.Dispose();
     }
 
     /// <summary>Legt den VideoView an; bei einem Fehler läuft die App ohne Videobild weiter (error.log).</summary>

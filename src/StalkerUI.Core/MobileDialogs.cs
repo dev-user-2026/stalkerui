@@ -309,7 +309,7 @@ public static Control CreatePortalManagerOverlay(MainViewModel vm, Action close)
             var dlg = new Window { Title = title, Width = 420, CanResize = false, ShowInTaskbar = false, SystemDecorations = SystemDecorations.None, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White };
             var body = BuildConfirmBody(message, res => { tcs.TrySetResult(res); dlg.Close(); }, out var yesBtn);
             dlg.Content = BuildWindowFrame(title, body, () => { tcs.TrySetResult(false); dlg.Close(); });
-            dlg.Opened += (_, _) => Dispatcher.UIThread.Post(() => yesBtn.Focus(), DispatcherPriority.Input);
+            dlg.Opened += (_, _) => { dlg.Activate(); Dispatcher.UIThread.Post(() => yesBtn.Focus(), DispatcherPriority.Input); };
             dlg.Closed += (_, _) => tcs.TrySetResult(false);
             await dlg.ShowDialog(owner);
             return await tcs.Task;
