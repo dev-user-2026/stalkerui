@@ -8,7 +8,8 @@ public sealed partial class MainViewModel
 
     public async Task StartAsync()
     {
-        SeedData.EnsureDefaults();                       // erster Start: mitgelieferte provider.txt / playlist.m3u in den Datenordner
+        SeedData.EnsureDefaults();
+        PortalLog.ResetSession();                       // erster Start: mitgelieferte provider.txt / playlist.m3u in den Datenordner
         _settings = ConnectionSettings.Load();
         var osIso = string.IsNullOrEmpty(_settings.Language) ? System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName : _settings.Language;
         {
@@ -164,10 +165,8 @@ public sealed partial class MainViewModel
                 var api = new StalkerClient(_settings.PortalUrl);
                 try
                 {
-                    var scanLogPath = Path.Combine(AppPaths.DataDirectory, "scan.log");
-                    Directory.CreateDirectory(AppPaths.DataDirectory);
-                    File.WriteAllText(scanLogPath, $"=== Scan gestartet: {DateTime.Now:yyyy-MM-dd HH:mm:ss} ({macs.Count} MACs) ===\r\n", System.Text.Encoding.UTF8);
-                    void LogConn(string line) { try { File.AppendAllText(scanLogPath, line + "\r\n", System.Text.Encoding.UTF8); } catch { } }
+                    PortalLog.Write(_settings.PortalUrl, $"=== Verbindungsversuch gestartet ({macs.Count} MACs) ===");
+                    void LogConn(string line) => PortalLog.Write(_settings.PortalUrl, line);
 
                     await api.ConnectAsync(macs, (m, i, n) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                     {
@@ -251,6 +250,7 @@ public sealed partial class MainViewModel
                 Current = (await GetChannelsAsync(_bouquet)).FirstOrDefault();
                 Raise(nameof(BouquetName)); Raise(nameof(SortText)); RefreshInfo();
             }
+            PortalLog.Write(_settings.PortalUrl, $"=== Verbindung fehlgeschlagen: {LastConnectionError} ===");
             SetPhaseHint(Loc.T("msg_conn_failed", LastConnectionError));
             if (reopenDialogOnFail) RequestConnectionDialog();
         }

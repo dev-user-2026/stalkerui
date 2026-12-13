@@ -106,22 +106,7 @@ public sealed partial class MainViewModel
                 try
                 {
                     int done = 0;
-                    var scanLogPath = Path.Combine(AppPaths.DataDirectory, "scan.log");
-                    var scanLogLock = new object();
-                    void LogScan(string line)
-                    {
-                        lock (scanLogLock)
-                        {
-                            try
-                            {
-                                Directory.CreateDirectory(AppPaths.DataDirectory);
-                                using var fs = new FileStream(scanLogPath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
-                                using var swLog = new StreamWriter(fs, new System.Text.UTF8Encoding(false));
-                                swLog.WriteLine(line);
-                            }
-                            catch { }
-                        }
-                    }
+                    void LogScan(string line) => PortalLog.Write(_settings.PortalUrl, line);
                     LogScan($"--- Genre-Merge gestartet: {DateTime.Now:yyyy-MM-dd HH:mm:ss} ({allMacs.Count} MACs) ---");
 
                     using var gate = new SemaphoreSlim(2, 2);
