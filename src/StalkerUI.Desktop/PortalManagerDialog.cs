@@ -19,7 +19,7 @@ public static class PortalManagerDialog
 
         var dlg = new Window
         {
-            Title = Loc.T("dlg_portals_title"), Width = 940, Height = 475, CanResize = false, ShowInTaskbar = false,
+            Title = Loc.T("dlg_portals_title"), Width = 940, Height = 530, CanResize = false, ShowInTaskbar = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White
         };
 
@@ -38,12 +38,31 @@ public static class PortalManagerDialog
 
         var (nameBox, nameText) = MakeReadOnlyField(Loc.T("wm_portal_name"));
         var (urlBox, urlText) = MakeReadOnlyField(Loc.T("wm_portal_url"));
-        var (macsBox, macsText) = MakeReadOnlyField("MAC-Adresse(n) aus Portal-Datei", 110, multi: true);
+        var (macsBox, macsText) = MakeReadOnlyField("MAC-Adresse(n) aus Portal-Datei", 95, multi: true);
         var (m3uBox, m3uText) = MakeReadOnlyField(Loc.T("wm_portal_m3u"));
         var (epgBox, epgText) = MakeReadOnlyField(Loc.T("wm_portal_epg"));
 
         Button? infoBtn = null, newBtn = null, delBtn = null, connectBtn = null;
         bool loadingFields = false, subDialogOpen = false;
+        var sortToggleText = new TextBlock { FontSize = 14, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var sortToggleBtn = new Button
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch, Height = 34, Padding = new Thickness(10, 4),
+            Background = SolidColorBrush.Parse("#FF0F172A"), BorderBrush = SolidColorBrush.Parse("#FF334155"), BorderThickness = new Thickness(1),
+            HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
+            Content = sortToggleText
+        };
+        void UpdateSortToggleText(bool sort) => sortToggleText.Text = sort ? "‹  DE / AT / CH zuerst  ›" : "‹  Original (Receiver / Portal)  ›";
+        void ToggleSortBouquets()
+        {
+            if (current == null || loadingFields) return;
+            current.SortBouquets = !current.SortBouquets;
+            UpdateSortToggleText(current.SortBouquets);
+            PortalStore.SaveAll(portals);
+            SetStatus($"Bouquet-Reihenfolge: {(current.SortBouquets ? "DE / AT / CH zuerst" : "Original (Receiver / Portal)")} (gilt beim nächsten Laden).");
+        }
+        sortToggleBtn.Click += (_, _) => ToggleSortBouquets();
+        sortToggleBtn.KeyDown += (_, e) => { if (e.Key is Key.Left or Key.Right or Key.Enter or Key.Space) { e.Handled = true; ToggleSortBouquets(); } };
         void SetBtnState(Button? b, bool enabled) { if (b != null) { b.IsEnabled = enabled; b.Opacity = enabled ? 1.0 : 0.35; } }
 
         void UpdateButtonStates()
@@ -81,6 +100,8 @@ public static class PortalManagerDialog
             macsText.Text = string.Join(Environment.NewLine, (p?.MacsText ?? "").Split('\n').Select(l => l.Trim()).Where(l => System.Text.RegularExpressions.Regex.IsMatch(l, "^[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}")));
             m3uText.Text = p?.PlaylistPath ?? "";
             epgText.Text = p?.EpgUrl ?? "";
+            UpdateSortToggleText(p?.SortBouquets ?? true);
+            sortToggleBtn.IsEnabled = p != null;
             loadingFields = false;
             UpdateButtonStates();
         }
@@ -201,7 +222,7 @@ public static class PortalManagerDialog
                 var epgLine = content.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => (l.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || l.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) && !l.TrimEnd('/').Equals(url.TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
                 var macLines = parsed.Macs.Select(m => m.Expires.HasValue ? $"{m.Mac}, {m.Expires.Value:yyyy-MM-dd HH:mm}" : m.Mac).ToList();
 
-                var profile = new PortalProfile { Name = finalName, PortalUrl = url, MacsText = string.Join(Environment.NewLine, macLines), EpgUrl = epgLine ?? "", PlaylistPath = "" };
+                var profile = new PortalProfile { Name = finalName, PortalUrl = url, MacsText = string.Join(Environment.NewLine, macLines), EpgUrl = epgLine ?? "", PlaylistPath = "", SortBouquets = !PortalUrlHelper.IsLocalPortal(url) };
                 portals.Add(profile);
                 PortalStore.SaveAll(portals);
                 RefreshList(profile);
@@ -267,11 +288,12 @@ public static class PortalManagerDialog
             new TextBlock { Text = Loc.T("lbl_portal_macs"), FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0") }, macsBox,
             new TextBlock { Text = Loc.T("lbl_portal_m3u"), FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0") }, m3uRow,
             new TextBlock { Text = Loc.T("lbl_portal_epg"), FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0") }, epgRow,
+            new TextBlock { Text = "Bouquet-Reihenfolge:", FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0") }, sortToggleBtn,
             statusLbl
         } };
 
         var form = new DockPanel { LastChildFill = true, Children = { buttonBar, fieldsStack } };
-        var rootGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("250,16,*"), Width = 900, Height = 440, Margin = new Thickness(16) };
+        var rootGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("250,16,*"), Width = 900, Height = 495, Margin = new Thickness(16) };
         Grid.SetColumn(listBox, 0); Grid.SetColumn(form, 2);
         rootGrid.Children.Add(listBox); rootGrid.Children.Add(form);
 

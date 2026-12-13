@@ -112,7 +112,7 @@ public partial class ConnectionView : UserControl
 
         if (active == null)
         {
-            active = new PortalProfile { Name = Uri.TryCreate(portal, UriKind.Absolute, out var u) ? u.Host : portal, PortalUrl = portal, MacsText = string.Join(Environment.NewLine, macLines), PlaylistPath = _pickedPlaylistPath };
+            active = new PortalProfile { Name = Uri.TryCreate(portal, UriKind.Absolute, out var u) ? u.Host : portal, PortalUrl = portal, MacsText = string.Join(Environment.NewLine, macLines), PlaylistPath = _pickedPlaylistPath, SortBouquets = !PortalUrlHelper.IsLocalPortal(portal) };
             portals.Add(active);
         }
         else

@@ -44,7 +44,7 @@ public static class ChannelBuilder
     }
 
     public static (List<Bouquet> Bouquets, Dictionary<string, List<Channel>> Services, int Matched) BuildFromPortal(
-        IReadOnlyList<PortalChannel> portal, IReadOnlyDictionary<string, string> genres)
+        IReadOnlyList<PortalChannel> portal, IReadOnlyDictionary<string, string> genres, bool sortBouquets = true)
     {
         var bouquets = new List<Bouquet>();
         var services = new Dictionary<string, List<Channel>>(StringComparer.OrdinalIgnoreCase);
@@ -91,7 +91,7 @@ public static class ChannelBuilder
         }
 
         LinkEpg(services.Values.SelectMany(l => l));
-        return (SortBouquets(bouquets), services, portal.Count);
+        return (sortBouquets ? SortBouquets(bouquets) : bouquets, services, portal.Count);
     }
     static int BouquetPriority(string title)
     {

@@ -57,7 +57,7 @@ public sealed partial class MainViewModel
             {
                 var gMap = await _api.GetGenresAsync();
                 portal = await _api.GetChannelsForGenresAsync(gMap);
-                (bouquets, services, matched) = ChannelBuilder.BuildFromPortal(portal, gMap);
+                (bouquets, services, matched) = ChannelBuilder.BuildFromPortal(portal, gMap, PortalStore.GetActivePortal(_settings)?.SortBouquets ?? true);
             }
             catch (Exception ex)
             {
@@ -220,7 +220,7 @@ public sealed partial class MainViewModel
             if (finalChannels.Count == 0 && lastErr != null) throw new InvalidOperationException(lastErr);
             portal = finalChannels;
             portalError = lastErr;
-            (bouquets, services, matched) = ChannelBuilder.BuildFromPortal(finalChannels, finalGenres);
+            (bouquets, services, matched) = ChannelBuilder.BuildFromPortal(finalChannels, finalGenres, PortalStore.GetActivePortal(_settings)?.SortBouquets ?? true);
         }
         if (bouquets.Count == 0) throw new InvalidOperationException(Loc.T("err_no_bouquets"));
 

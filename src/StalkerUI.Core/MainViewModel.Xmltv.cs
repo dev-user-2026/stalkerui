@@ -27,7 +27,7 @@ public sealed partial class MainViewModel
     }
 
     bool XmltvDue() =>
-        !_xmltvBusy && _services.Count > 0 && DateTime.Now - _xmltvTriedAt > XmltvRetry
+        !PortalUrlHelper.IsLocalPortal(_settings.PortalUrl) && !_xmltvBusy && _services.Count > 0 && DateTime.Now - _xmltvTriedAt > XmltvRetry
         && (_xmltv == null || DateTime.Now - _xmltv.SavedAt > XmltvMaxAge);
 
     /// <summary>Alle Quellen laden und auswerten (Hintergrund); <paramref name="manual"/> zeigt Meldungen an.</summary>
@@ -85,7 +85,7 @@ public sealed partial class MainViewModel
     /// <summary>Programmdaten der öffentlichen Quellen in alle Sender übernehmen und die Anzeige auffrischen.</summary>
     void ApplyXmltvAll()
     {
-        if (_xmltv == null) return;
+        if (_xmltv == null || PortalUrlHelper.IsLocalPortal(_settings.PortalUrl)) return;
         foreach (var kv in _services)
         {
             if (kv.Key == AllRef) continue;       // gleiche Objekte wie in den Bouquets
@@ -107,8 +107,10 @@ public sealed partial class MainViewModel
     /// </summary>
     void ApplyXmltvTo(Channel c)
     {
+        if (PortalUrlHelper.IsLocalPortal(_settings.PortalUrl)) return;
         var now = DateTime.Now;
         var epg = c.Epg;
+        if (epg.Events.Count > 0 && !epg.FromXmltv && epg.Events.Any(e => e.End > now)) return;
 
         if (_xmltv == null || !_xmltv.Events.TryGetValue(c.EpgKey, out var xs) || xs.Count == 0)
         {

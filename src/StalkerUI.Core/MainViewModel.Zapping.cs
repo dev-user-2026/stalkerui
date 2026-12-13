@@ -285,6 +285,13 @@ public sealed partial class MainViewModel
 
     async Task<string?> TryCmdsAsync(StalkerClient api, Channel c)
     {
+        if (c.Cmd.Length > 0)
+        {
+            var trimmedCmd = c.Cmd.Trim();
+            if ((trimmedCmd.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || trimmedCmd.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                && Uri.TryCreate(trimmedCmd, UriKind.Absolute, out var directUri) && !directUri.IsLoopback && directUri.Host != "localhost")
+                return trimmedCmd;
+        }
         var cmds = new List<string>();
         void Add(string cmd) { if (cmd.Length > 0 && !cmds.Contains(cmd)) cmds.Add(cmd); }
 

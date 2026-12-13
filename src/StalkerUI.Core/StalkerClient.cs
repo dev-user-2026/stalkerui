@@ -516,14 +516,23 @@ public sealed class StalkerClient : IDisposable
 
     static string Txt(string s)
     {
-        if (s.IndexOf('&') < 0) return s;
-        for (int i = 0; i < 3; i++)
+        if (string.IsNullOrEmpty(s)) return s;
+        if (s.IndexOf('&') >= 0)
         {
-            var decoded = WebUtility.HtmlDecode(s);
-            if (decoded == s) break;
-            s = decoded;
+            for (int i = 0; i < 3; i++)
+            {
+                var decoded = WebUtility.HtmlDecode(s);
+                if (decoded == s) break;
+                s = decoded;
+            }
         }
-        return s;
+        return s
+            .Replace("\u0091", "'").Replace("\u0092", "'")
+            .Replace("\u0093", "\"").Replace("\u0094", "\"")
+            .Replace("\u0096", "–").Replace("\u0097", "—")
+            .Replace("â€™", "'").Replace("â€˜", "'")
+            .Replace("â€œ", "\"").Replace("â€ž", "\"")
+            .Replace("â€“", "–").Replace("â€”", "—");
     }
 
     static string Newlines(string s)

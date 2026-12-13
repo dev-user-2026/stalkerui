@@ -11,7 +11,9 @@ public sealed class PortalProfile
     public string MacsText { get; set; } = "";
     public string EpgUrl { get; set; } = "";
     public string PlaylistPath { get; set; } = "";
+    public bool SortBouquets { get; set; } = true;
 }
+public static class PortalUrlHelper { public static bool IsLocalPortal(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.IsLoopback || System.Net.IPAddress.TryParse(u.Host, out var ip) && (ip.GetAddressBytes() is [10, ..] or [192, 168, ..] or [172, >= 16 and <= 31, ..])); }
 
 public static class PortalStore
 {
@@ -38,7 +40,7 @@ public static class PortalStore
         if (!string.IsNullOrWhiteSpace(currentSettings.Mac)) macLines.Add(currentSettings.Mac.Trim());
 
         var hostName = Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host : "Portal";
-        initial.Add(new PortalProfile { Name = hostName, PortalUrl = url, MacsText = string.Join(Environment.NewLine, macLines) });
+        initial.Add(new PortalProfile { Name = hostName, PortalUrl = url, MacsText = string.Join(Environment.NewLine, macLines), SortBouquets = !PortalUrlHelper.IsLocalPortal(url) });
         SaveAll(initial);
         return initial;
     }
