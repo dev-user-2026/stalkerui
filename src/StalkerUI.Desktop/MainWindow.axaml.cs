@@ -148,7 +148,7 @@ public partial class MainWindow : Window
             DialogChrome.Apply(dlg, Loc.T("dlg_sat_title"), body);
             _vm.ModalDialogOpen = true;
             var tcs = new TaskCompletionSource();
-            dlg.Closed += (_, _) => { _vm.ModalDialogOpen = false; this.Activate(); if (_overlay != null) { SyncOverlay(force: true); } _vm.ReopenMainMenu(); tcs.TrySetResult(); };
+            dlg.Closed += (_, _) => { _vm.ModalDialogOpen = false; _vm.ReopenMainMenu(); RestoreOverlayFocus(); tcs.TrySetResult(); };
             dlg.Show(this);
             await tcs.Task;
         };
@@ -211,14 +211,13 @@ public partial class MainWindow : Window
                 _vm.MergeProgressVisible = false;
                 _vm.PropertyChanged -= OnProp;
                 _vm.ModalDialogOpen = false;
-                this.Activate();
-                if (_overlay != null) { SyncOverlay(force: true); }
+                RestoreOverlayFocus();
             }
         };
-        _vm.CentralPlaylistRequested += async () => { _vm.ModalDialogOpen = true; try { var p = await AvaloniaFilePicker.PickFilePathAsync(this, Loc.T("dlg_central_m3u"), File.Exists(AppPaths.PlaylistFile) ? AppPaths.PlaylistFile : AppPaths.DataDirectory, "*.m3u", "*.m3u8"); if (!string.IsNullOrEmpty(p) && Playlist.Parse(File.ReadAllText(p)).Count > 0) { Directory.CreateDirectory(AppPaths.DataDirectory); File.Copy(p, AppPaths.PlaylistFile, true); await _vm.ReloadChannelListsAsync(); } } finally { _vm.ModalDialogOpen = false; Activate(); if (_overlay != null) { SyncOverlay(true); } _vm.ReopenMainMenu(); } };
-        _vm.AddLanguageRequested += async () => { _vm.ModalDialogOpen = true; try { var lang = await LanguageAddDialog.ShowAsync(this); if (lang != null) { _vm.Settings.Language = lang.Iso2; _vm.Settings.Save(); Loc.SetLanguage(lang.Iso2); } } finally { _vm.ModalDialogOpen = false; Activate(); if (_overlay != null) { SyncOverlay(true); } _vm.ReopenMainMenu(); } };
-        _vm.RemoteLearnRequested += async () => { _vm.ModalDialogOpen = true; try { await RemoteLearnDialog.ShowAsync(this); } finally { _vm.ModalDialogOpen = false; Activate(); if (_overlay != null) { SyncOverlay(true); } _vm.ReopenMainMenu(); } };
-        _vm.PortalManagerRequested += async () => { _vm.ModalDialogOpen = true; var prevUrl = _vm.Settings.PortalUrl; try { await PortalManagerDialog.ShowAsync(this, _vm); } finally { _vm.ModalDialogOpen = false; this.Activate(); if (_overlay != null) { SyncOverlay(force: true); } if (_vm.Settings.PortalUrl == prevUrl) _vm.ReopenMainMenu(); } };
+        _vm.CentralPlaylistRequested += async () => { _vm.ModalDialogOpen = true; try { var p = await AvaloniaFilePicker.PickFilePathAsync(this, Loc.T("dlg_central_m3u"), File.Exists(AppPaths.PlaylistFile) ? AppPaths.PlaylistFile : AppPaths.DataDirectory, "*.m3u", "*.m3u8"); if (!string.IsNullOrEmpty(p) && Playlist.Parse(File.ReadAllText(p)).Count > 0) { Directory.CreateDirectory(AppPaths.DataDirectory); File.Copy(p, AppPaths.PlaylistFile, true); await _vm.ReloadChannelListsAsync(); } } finally { _vm.ModalDialogOpen = false; _vm.ReopenMainMenu(); RestoreOverlayFocus(); } };
+        _vm.AddLanguageRequested += async () => { _vm.ModalDialogOpen = true; try { var lang = await LanguageAddDialog.ShowAsync(this); if (lang != null) { _vm.Settings.Language = lang.Iso2; _vm.Settings.Save(); Loc.SetLanguage(lang.Iso2); } } finally { _vm.ModalDialogOpen = false; _vm.ReopenMainMenu(); RestoreOverlayFocus(); } };
+        _vm.RemoteLearnRequested += async () => { _vm.ModalDialogOpen = true; try { await RemoteLearnDialog.ShowAsync(this); } finally { _vm.ModalDialogOpen = false; _vm.ReopenMainMenu(); RestoreOverlayFocus(); } };
+        _vm.PortalManagerRequested += async () => { _vm.ModalDialogOpen = true; var prevUrl = _vm.Settings.PortalUrl; try { await PortalManagerDialog.ShowAsync(this, _vm); } finally { _vm.ModalDialogOpen = false; if (_vm.Settings.PortalUrl == prevUrl) _vm.ReopenMainMenu(); RestoreOverlayFocus(); } };
         _vm.ConnectionDialogRequested += async settings =>
         {
             // Overlay ausblenden, sonst könnte es den modalen Dialog verdecken
@@ -322,6 +321,20 @@ public partial class MainWindow : Window
             SaveWindowPlacement();
         };
         Closed += (_, _) => _vm.Dispose();
+    }
+
+    void RestoreOverlayFocus()
+    {
+        if (_overlay != null && _overlay.IsVisible)
+        {
+            SyncOverlay(force: true);
+            _overlay.Activate();
+        }
+        else
+        {
+            Activate();
+            Focus();
+        }
     }
 
     /// <summary>Legt den VideoView an; bei einem Fehler läuft die App ohne Videobild weiter (error.log).</summary>
@@ -462,8 +475,13 @@ public partial class MainWindow : Window
             var fw = new FLASHWINFO { cbSize = (uint)System.Runtime.InteropServices.Marshal.SizeOf<FLASHWINFO>(), hwnd = h, dwFlags = 0, uCount = 0, dwTimeout = 0 };
             FlashWindowEx(ref fw);
         }
-        Activate();
-        Focus();
+        if (_overlay != null && _overlay.IsVisible)
+            _overlay.Activate();
+        else
+        {
+            Activate();
+            Focus();
+        }
     }
 
     void ToggleFullscreen() =>
