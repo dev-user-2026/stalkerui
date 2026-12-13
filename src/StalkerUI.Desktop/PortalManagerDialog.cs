@@ -47,6 +47,7 @@ public static class PortalManagerDialog
         var sortToggleText = new TextBlock { FontSize = 14, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var sortToggleBtn = new Button
         {
+            Focusable = false, IsTabStop = false,
             HorizontalAlignment = HorizontalAlignment.Stretch, Height = 34, Padding = new Thickness(10, 4),
             Background = SolidColorBrush.Parse("#FF0F172A"), BorderBrush = SolidColorBrush.Parse("#FF334155"), BorderThickness = new Thickness(1),
             HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
@@ -60,6 +61,7 @@ public static class PortalManagerDialog
             UpdateSortToggleText(current.SortBouquets);
             PortalStore.SaveAll(portals);
             SetStatus($"Bouquet-Reihenfolge: {(current.SortBouquets ? "DE / AT / CH zuerst" : "Original (Receiver / Portal)")} (gilt beim nächsten Laden).");
+            listBox.Focus();
         }
         sortToggleBtn.Click += (_, _) => ToggleSortBouquets();
         sortToggleBtn.KeyDown += (_, e) => { if (e.Key is Key.Left or Key.Right or Key.Enter or Key.Space) { e.Handled = true; ToggleSortBouquets(); } };
@@ -299,8 +301,8 @@ public static class PortalManagerDialog
             new TextBlock { Text = Loc.T("lbl_portal_epg"), FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0") }, epgRow,
             statusLbl
         } };
-        var form = new DockPanel { LastChildFill = true, Children = { buttonBar, fieldsStack } };
-        var rootGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("250,16,*"), Width = 900, Height = 440, Margin = new Thickness(16) };
+
+        var form = new DockPanel { LastChildFill = true, Children = { buttonBar, fieldsStack } };        var rootGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("250,16,*"), Width = 900, Height = 440, Margin = new Thickness(16) };
         Grid.SetColumn(listBox, 0); Grid.SetColumn(form, 2);
         rootGrid.Children.Add(listBox); rootGrid.Children.Add(form);
 
