@@ -40,6 +40,7 @@ public static class ChannelBuilder
         }
 
         LinkEpg(services.Values.SelectMany(l => l));
+        WriteBouquetLog("ChannelBuilder.Build (Playlist)", bouquets, services);
         return (bouquets, services, matched);
     }
 
@@ -128,6 +129,34 @@ public static class ChannelBuilder
         }
         catch { }
         return (finalBouquets, services, portal.Count);
+    }
+    public static void WriteBouquetLog(string source, IReadOnlyList<Bouquet> bouquets, IReadOnlyDictionary<string, List<Channel>> services, IReadOnlyDictionary<string, string>? rawGenres = null)
+    {
+        try
+        {
+            var helperDir = @"C:\MyProjects\Development\_dev_user_2026\Stalker\stalkerui-helper";
+            var logDir = Directory.Exists(helperDir) ? helperDir : AppPaths.DataDirectory;
+            var lines = new List<string>
+            {
+                $"=== Bouquets Log ({DateTime.Now:yyyy-MM-dd HH:mm:ss}) | Quelle: {source} | Bouquets={bouquets.Count} ==="
+            };
+            if (rawGenres != null && rawGenres.Count > 0)
+            {
+                lines.Add("--- Roh-Genres vom Portal (get_genres) ---");
+                int gi = 1;
+                foreach (var kv in rawGenres)
+                    lines.Add($"  {gi++:D2}. id='{kv.Key}' -> title='{kv.Value}'");
+            }
+            lines.Add("--- Geladene Bouquets in App-Reihenfolge ---");
+            int bi = 1;
+            foreach (var b in bouquets)
+            {
+                int cnt = services.TryGetValue(b.Ref, out var sl) ? sl.Count : 0;
+                lines.Add($"  {bi++:D2}. Ref='{b.Ref}' | Name='{b.Name}' | Sender={cnt}");
+            }
+            File.WriteAllText(Path.Combine(logDir, "bouquets.log"), string.Join(Environment.NewLine, lines) + Environment.NewLine, new System.Text.UTF8Encoding(false));
+        }
+        catch { }
     }
     static int BouquetPriority(string title)
     {
