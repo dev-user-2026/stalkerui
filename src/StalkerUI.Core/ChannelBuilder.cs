@@ -82,13 +82,16 @@ public static class ChannelBuilder
             });
         }
 
-        // Mini-Genres mit weniger als 50 Sendern entfernen (Fallback: falls alle < 50 wären, alle behalten)
-        var filteredBouquets = bouquets.Where(b => services.TryGetValue(b.Ref, out var l) && l.Count >= 5).ToList();
-        if (filteredBouquets.Count > 0)
+        // Mini-Genres mit weniger als 5 Sendern nur bei externer Sortierung entfernen; bei Original-Reihenfolge (Receiver) alle Bouquets behalten
+        if (sortBouquets)
         {
-            foreach (var b in bouquets.Where(b => !filteredBouquets.Contains(b)))
-                services.Remove(b.Ref);
-            bouquets = filteredBouquets;
+            var filteredBouquets = bouquets.Where(b => services.TryGetValue(b.Ref, out var l) && l.Count >= 5).ToList();
+            if (filteredBouquets.Count > 0)
+            {
+                foreach (var b in bouquets.Where(b => !filteredBouquets.Contains(b)))
+                    services.Remove(b.Ref);
+                bouquets = filteredBouquets;
+            }
         }
 
         LinkEpg(services.Values.SelectMany(l => l));
