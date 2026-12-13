@@ -10,7 +10,7 @@ namespace StalkerUI;
 
 public static class PortalManagerDialog
 {
-    public static Task ShowAsync(Window owner, MainViewModel vm)
+    public static Task ShowAsync(Window owner, MainViewModel vm, OverlayWindow? overlayHost = null)
     {
         var portals = PortalStore.LoadAll(vm.Settings);
         PortalProfile? current = portals.FirstOrDefault(p =>
@@ -265,13 +265,54 @@ public static class PortalManagerDialog
         } };
 
         var form = new DockPanel { LastChildFill = true, Children = { buttonBar, fieldsStack } };
-        var rootGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("250,16,*"), Margin = new Thickness(16) };
+        var rootGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("250,16,*"), Width = 900, Height = 440, Margin = new Thickness(16) };
         Grid.SetColumn(listBox, 0); Grid.SetColumn(form, 2);
         rootGrid.Children.Add(listBox); rootGrid.Children.Add(form);
-        DialogChrome.Apply(dlg, Loc.T("dlg_portals_title"), rootGrid);
 
         RefreshList(current);
         LoadToForm(current);
+
+        if (overlayHost != null)
+        {
+            var tcs = new TaskCompletionSource();
+            Control? chrome = null;
+            void CloseInline()
+            {
+                if (chrome != null) overlayHost.CloseInlineModal(chrome);
+                tcs.TrySetResult();
+            }
+            chrome = MobileDialogs.BuildChrome(Loc.T("dlg_portals_title"), rootGrid, CloseInline, () => !subDialogOpen);
+            if (chrome is Border { Child: Border card })
+            {
+                card.MaxWidth = 960;
+                card.MaxHeight = 560;
+            }
+            chrome.AddHandler(InputElement.KeyDownEvent, async (_, e) =>
+            {
+                if (subDialogOpen) return;
+                switch (e.Key)
+                {
+                    case Key.Escape: case Key.Back: e.Handled = true; CloseInline(); break;
+                    case Key.F1: case Key.I: e.Handled = true; await DoInfoAsync(); break;
+                    case Key.F2: case Key.OemPlus: case Key.Add: e.Handled = true; await DoNewPortalAsync(); break;
+                    case Key.F3: case Key.Delete: e.Handled = true; DoDeletePortal(); break;
+                    case Key.F4: e.Handled = true; CloseInline(); await vm.ActivatePortalAsync(current!); break;
+                }
+            }, RoutingStrategies.Tunnel, handledEventsToo: true);
+            connectBtn.Click += async (_, _) =>
+            {
+                if (connectBtn == null || !connectBtn.IsEnabled || current == null || subDialogOpen) return;
+                connectBtn.IsEnabled = false;
+                var chosen = current;
+                CloseInline();
+                await vm.ActivatePortalAsync(chosen);
+            };
+            overlayHost.ShowInlineModal(chrome);
+            Dispatcher.UIThread.Post(() => { if (listBox.Items.Count > 0) { listBox.Focus(); listBox.ContainerFromIndex(Math.Max(0, listBox.SelectedIndex))?.Focus(); } else chrome.Focus(); }, DispatcherPriority.Input);
+            return tcs.Task;
+        }
+
+        DialogChrome.Apply(dlg, Loc.T("dlg_portals_title"), rootGrid);
         dlg.Opened += (_, _) => { dlg.Activate(); dlg.Focus(); Dispatcher.UIThread.Post(() => { if (listBox.Items.Count > 0) { listBox.Focus(); if (listBox.SelectedIndex >= 0) listBox.ContainerFromIndex(listBox.SelectedIndex)?.Focus(); } else dlg.Focus(); }, DispatcherPriority.Input); };
         return dlg.ShowDialog(owner);
     }

@@ -235,7 +235,7 @@ public partial class MainWindow : Window
             var prevUrl = _vm.Settings.PortalUrl;
             _ = RunModalWithOverlayAsync(async () =>
             {
-                await PortalManagerDialog.ShowAsync(this, _vm);
+                await PortalManagerDialog.ShowAsync(this, _vm, _overlay);
                 if (_vm.Settings.PortalUrl == prevUrl) _vm.ReopenMainMenu();
             }, reopenMenu: false);
         };

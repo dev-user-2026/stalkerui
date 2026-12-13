@@ -33,8 +33,28 @@ public sealed class OverlayWindow : Window
         FontSize = 18;
 
         _view = new OverlayView(vm);
-        Content = _view;
+        var host = new Grid();
+        host.Children.Add(_view);
+        Content = host;
         DataContext = vm;
+    }
+
+    public void ShowInlineModal(Control modal)
+    {
+        if (Content is Panel host && !host.Children.Contains(modal))
+        {
+            host.Children.Add(modal);
+            modal.Focus();
+        }
+    }
+
+    public void CloseInlineModal(Control modal)
+    {
+        if (Content is Panel host)
+        {
+            host.Children.Remove(modal);
+            Focus();
+        }
     }
 
     /// <summary>Wird vom Hauptfenster beim Wechsel des Vollbildmodus aufgerufen.</summary>
