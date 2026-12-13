@@ -337,6 +337,7 @@ public partial class MainWindow : Window
     async Task RunModalWithOverlayAsync(Func<Task> modalAction, bool reopenMenu = false)
     {
         _vm.ModalDialogOpen = true;
+        _overlay?.Hide();
         try
         {
             await modalAction();
@@ -344,10 +345,15 @@ public partial class MainWindow : Window
         finally
         {
             _vm.ModalDialogOpen = false;
+            if (_overlay != null)
+            {
+                _overlay.Show(this);
+                SyncOverlay(force: true);
+                _overlay.Topmost = true;
+                _overlay.Topmost = false;
+                _overlay.Activate();
+            }
             if (reopenMenu) _vm.ReopenMainMenu();
-            Activate();
-            Focus();
-            if (_overlay != null) SyncOverlay(force: true);
         }
     }
 
