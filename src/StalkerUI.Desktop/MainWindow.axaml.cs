@@ -330,6 +330,8 @@ public partial class MainWindow : Window
             if (_overlay != null && _overlay.IsVisible)
             {
                 SyncOverlay(force: true);
+                _overlay.Topmost = true;
+                _overlay.Topmost = false;
                 if (OperatingSystem.IsWindows() && _overlay.TryGetPlatformHandle()?.Handle is { } oh && oh != IntPtr.Zero)
                 {
                     BringWindowToTop(oh);
@@ -337,6 +339,7 @@ public partial class MainWindow : Window
                 }
                 _overlay.Activate();
                 _overlay.Focus();
+                _overlay.InvalidateVisual();
             }
             else
             {
