@@ -11,6 +11,7 @@ public static class DialogChrome
     public static void Apply(Window win, string title, Control body, bool showClose = true)
     {
         win.Title = title;
+        win.Focusable = true;
         win.SystemDecorations = SystemDecorations.None;
         win.ShowInTaskbar = false;
         win.ExtendClientAreaToDecorationsHint = true;
@@ -45,7 +46,7 @@ public static class DialogChrome
             HorizontalContentAlignment = HorizontalAlignment.Center,
             VerticalContentAlignment = VerticalAlignment.Center
         };
-        closeBtn.Click += (_, _) => win.Close();
+        closeBtn.Click += (_, _) => { if (showClose && backEnabled) win.Close(); };
         void SetWinBack(bool en) { backEnabled = en; closeBtn.IsEnabled = en; closeBtn.Opacity = en ? 1.0 : 0.35; if (closeBtn.Content is Control c) c.Opacity = en ? 1.0 : 0.35; }
         win.Tag = (Action<bool>)SetWinBack;
 

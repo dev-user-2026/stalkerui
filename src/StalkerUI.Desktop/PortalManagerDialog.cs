@@ -242,6 +242,7 @@ public static class PortalManagerDialog
             if (subDialogOpen) return;
             switch (e.Key)
             {
+                case Key.Escape: case Key.Back: e.Handled = true; dlg.Close(); break;
                 case Key.F1: case Key.I: e.Handled = true; await DoInfoAsync(); break;
                 case Key.F2: case Key.OemPlus: case Key.Add: e.Handled = true; await DoNewPortalAsync(); break;
                 case Key.F3: case Key.Delete: e.Handled = true; DoDeletePortal(); break;
@@ -269,7 +270,7 @@ public static class PortalManagerDialog
 
         RefreshList(current);
         LoadToForm(current);
-        dlg.Opened += (_, _) => { dlg.Activate(); Dispatcher.UIThread.Post(() => { listBox.Focus(); if (listBox.SelectedIndex >= 0) listBox.ContainerFromIndex(listBox.SelectedIndex)?.Focus(); }, DispatcherPriority.Input); };
+        dlg.Opened += (_, _) => { dlg.Activate(); dlg.Focus(); Dispatcher.UIThread.Post(() => { if (listBox.Items.Count > 0) { listBox.Focus(); if (listBox.SelectedIndex >= 0) listBox.ContainerFromIndex(listBox.SelectedIndex)?.Focus(); } else dlg.Focus(); }, DispatcherPriority.Input); };
         return dlg.ShowDialog(owner);
     }
 }
