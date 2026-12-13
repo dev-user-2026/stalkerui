@@ -76,19 +76,19 @@ public sealed partial class MainViewModel
             ?? _settings.PortalHost.Host;
         return new()
         {
-            new Row { Left = "1", Title = Loc.T("menu_settings"), Right = "\u203A", Action = () => PushMenu("menu_settings", SettingsRows) },
-            new Row { Left = "2", Title = Loc.T("menu_portals"), Right = $"{activeName} ›", Action = () => { SaveMenuSelection(); CloseMenu(); PortalManagerRequested?.Invoke(); } },
-            new Row { Left = "4", Title = Loc.T("menu_update_all_epg"), Action = () => { CloseMenu(); _ = UpdateAllPortalsEpgAsync(); } },
-            new Row { Left = "5", Title = Loc.T("menu_restart_playback"), Action = () => { CloseMenu(); RestartPlayback(); } },
+            new Row { Title = Loc.T("menu_settings"), Right = "\u203A", Action = () => PushMenu("menu_settings", SettingsRows) },
+            new Row { Title = Loc.T("menu_portals"), Right = $"{activeName} ›", Action = () => { SaveMenuSelection(); CloseMenu(); PortalManagerRequested?.Invoke(); } },
+            new Row { Title = Loc.T("menu_update_all_epg"), Action = () => { CloseMenu(); _ = UpdateAllPortalsEpgAsync(); } },
+            new Row { Title = Loc.T("menu_restart_playback"), Action = () => { CloseMenu(); RestartPlayback(); } },
             new Row
             {
-                Left = "6", Title = Loc.T("menu_reload_lists"),
+                Title = Loc.T("menu_reload_lists"),
                 Right = _cacheSavedAt?.ToString("g", Loc.Culture) ?? "",
                 Action = () => { CloseMenu(); _ = ReloadChannelListsAsync(); },
             },
-            new Row { Left = "7", Title = Loc.T("menu_sat_import"), Right = _satBouquets.Count > 0 ? $"{_satBouquets.Count} Bouquets" : "", Action = () => { SaveMenuSelection(); CloseMenu(); SatImportDialogRequested?.Invoke(); } },
-            new Row { Left = "8", Title = Loc.T("menu_keys"), Right = "\u203A", Action = () => PushMenu("menu_keys", KeyRows) },
-            new Row { Left = "9", Title = Loc.T("menu_version"), Right = AppInfo.Version },
+            new Row { Title = Loc.T("menu_sat_import"), Right = _satBouquets.Count > 0 ? $"{_satBouquets.Count} Bouquets" : "", Action = () => { SaveMenuSelection(); CloseMenu(); SatImportDialogRequested?.Invoke(); } },
+            new Row { Title = Loc.T("menu_keys"), Right = "\u203A", Action = () => PushMenu("menu_keys", KeyRows) },
+            new Row { Title = Loc.T("menu_version"), Right = AppInfo.Version },
         };
     }
 
