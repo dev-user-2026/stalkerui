@@ -25,7 +25,6 @@ public sealed class OverlayWindow : Window
         Title = "StalkerUI Overlay";
         SystemDecorations = SystemDecorations.None;
         ShowInTaskbar = false;
-        ShowActivated = false;
         Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
         TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent };
         WindowStartupLocation = WindowStartupLocation.Manual;
