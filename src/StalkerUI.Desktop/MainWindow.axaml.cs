@@ -349,10 +349,9 @@ public partial class MainWindow : Window
             {
                 _overlay.Show(this);
                 SyncOverlay(force: true);
-                _overlay.Topmost = true;
-                _overlay.Topmost = false;
-                _overlay.Activate();
             }
+            Activate();
+            Focus();
             if (reopenMenu) _vm.ReopenMainMenu();
         }
     }
