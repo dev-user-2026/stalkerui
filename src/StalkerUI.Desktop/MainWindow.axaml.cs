@@ -148,7 +148,7 @@ public partial class MainWindow : Window
             DialogChrome.Apply(dlg, Loc.T("dlg_sat_title"), body);
             _vm.ModalDialogOpen = true;
             var tcs = new TaskCompletionSource();
-            dlg.Closed += (_, _) => { _vm.ModalDialogOpen = false; _vm.ReopenMainMenu(); RestoreOverlayFocus(); tcs.TrySetResult(); };
+            dlg.Closed += (_, _) => { _vm.ModalDialogOpen = false; _vm.ReopenMainMenu(); if (_overlay != null && _overlay.IsVisible) { SyncOverlay(force: true); _overlay.Activate(); } tcs.TrySetResult(); };
             dlg.Show(this);
             await tcs.Task;
         };
@@ -211,13 +211,34 @@ public partial class MainWindow : Window
                 _vm.MergeProgressVisible = false;
                 _vm.PropertyChanged -= OnProp;
                 _vm.ModalDialogOpen = false;
-                RestoreOverlayFocus();
+                if (_overlay != null && _overlay.IsVisible) { SyncOverlay(force: true); _overlay.Activate(); }
             }
         };
-        _vm.CentralPlaylistRequested += async () => { _vm.ModalDialogOpen = true; try { var p = await AvaloniaFilePicker.PickFilePathAsync(this, Loc.T("dlg_central_m3u"), File.Exists(AppPaths.PlaylistFile) ? AppPaths.PlaylistFile : AppPaths.DataDirectory, "*.m3u", "*.m3u8"); if (!string.IsNullOrEmpty(p) && Playlist.Parse(File.ReadAllText(p)).Count > 0) { Directory.CreateDirectory(AppPaths.DataDirectory); File.Copy(p, AppPaths.PlaylistFile, true); await _vm.ReloadChannelListsAsync(); } } finally { _vm.ModalDialogOpen = false; _vm.ReopenMainMenu(); RestoreOverlayFocus(); } };
-        _vm.AddLanguageRequested += async () => { _vm.ModalDialogOpen = true; try { var lang = await LanguageAddDialog.ShowAsync(this); if (lang != null) { _vm.Settings.Language = lang.Iso2; _vm.Settings.Save(); Loc.SetLanguage(lang.Iso2); } } finally { _vm.ModalDialogOpen = false; _vm.ReopenMainMenu(); RestoreOverlayFocus(); } };
-        _vm.RemoteLearnRequested += async () => { _vm.ModalDialogOpen = true; try { await RemoteLearnDialog.ShowAsync(this); } finally { _vm.ModalDialogOpen = false; _vm.ReopenMainMenu(); RestoreOverlayFocus(); } };
-        _vm.PortalManagerRequested += async () => { _vm.ModalDialogOpen = true; var prevUrl = _vm.Settings.PortalUrl; try { await PortalManagerDialog.ShowAsync(this, _vm); } finally { _vm.ModalDialogOpen = false; if (_vm.Settings.PortalUrl == prevUrl) _vm.ReopenMainMenu(); RestoreOverlayFocus(); } };
+        _vm.CentralPlaylistRequested += () => _ = RunModalWithOverlayAsync(async () =>
+        {
+            var p = await AvaloniaFilePicker.PickFilePathAsync(this, Loc.T("dlg_central_m3u"), File.Exists(AppPaths.PlaylistFile) ? AppPaths.PlaylistFile : AppPaths.DataDirectory, "*.m3u", "*.m3u8");
+            if (!string.IsNullOrEmpty(p) && Playlist.Parse(File.ReadAllText(p)).Count > 0)
+            {
+                Directory.CreateDirectory(AppPaths.DataDirectory);
+                File.Copy(p, AppPaths.PlaylistFile, true);
+                await _vm.ReloadChannelListsAsync();
+            }
+        }, reopenMenu: true);
+        _vm.AddLanguageRequested += () => _ = RunModalWithOverlayAsync(async () =>
+        {
+            var lang = await LanguageAddDialog.ShowAsync(this);
+            if (lang != null) { _vm.Settings.Language = lang.Iso2; _vm.Settings.Save(); Loc.SetLanguage(lang.Iso2); }
+        }, reopenMenu: true);
+        _vm.RemoteLearnRequested += () => _ = RunModalWithOverlayAsync(() => RemoteLearnDialog.ShowAsync(this), reopenMenu: true);
+        _vm.PortalManagerRequested += () =>
+        {
+            var prevUrl = _vm.Settings.PortalUrl;
+            _ = RunModalWithOverlayAsync(async () =>
+            {
+                await PortalManagerDialog.ShowAsync(this, _vm);
+                if (_vm.Settings.PortalUrl == prevUrl) _vm.ReopenMainMenu();
+            }, reopenMenu: false);
+        };
         _vm.ConnectionDialogRequested += async settings =>
         {
             // Overlay ausblenden, sonst könnte es den modalen Dialog verdecken
@@ -278,7 +299,7 @@ public partial class MainWindow : Window
             e.Handled = true;
         };
         PositionChanged += (_, _) => { TrackNormalPlacement(); SyncOverlay(); if (_windowOpened) { _savePlacementTimer.Stop(); _savePlacementTimer.Start(); } };
-        Activated += (_, _) => { SyncOverlay(); if (_windowOpened && !_vm.ModalDialogOpen && _overlay != null && _overlay.IsVisible && !_overlay.IsActive) RestoreOverlayFocus(); };
+        Activated += (_, _) => { SyncOverlay(); if (_windowOpened && !_vm.ModalDialogOpen && _overlay != null && _overlay.IsVisible && !_overlay.IsActive) if (_overlay != null && _overlay.IsVisible) { SyncOverlay(force: true); _overlay.Activate(); } };
         RootGrid.LayoutUpdated += (_, _) => SyncOverlay();
 
         Opened += async (_, _) =>
@@ -323,30 +344,33 @@ public partial class MainWindow : Window
         Closed += (_, _) => _vm.Dispose();
     }
 
-    void RestoreOverlayFocus()
+    async Task RunModalWithOverlayAsync(Func<Task> modalAction, bool reopenMenu = false)
     {
-        Dispatcher.UIThread.Post(() =>
+        _vm.ModalDialogOpen = true;
+        _overlay?.Hide();
+        try
         {
-            if (_overlay != null && _overlay.IsVisible)
+            await modalAction();
+        }
+        finally
+        {
+            _vm.ModalDialogOpen = false;
+            if (reopenMenu) _vm.ReopenMainMenu();
+            if (_overlay != null)
             {
+                _overlay.Show(this);
                 SyncOverlay(force: true);
                 _overlay.Topmost = true;
                 _overlay.Topmost = false;
-                if (OperatingSystem.IsWindows() && _overlay.TryGetPlatformHandle()?.Handle is { } oh && oh != IntPtr.Zero)
-                {
-                    BringWindowToTop(oh);
-                    SetForegroundWindow(oh);
-                }
                 _overlay.Activate();
                 _overlay.Focus();
-                _overlay.InvalidateVisual();
             }
             else
             {
                 Activate();
                 Focus();
             }
-        }, DispatcherPriority.Input);
+        }
     }
 
     /// <summary>Legt den VideoView an; bei einem Fehler läuft die App ohne Videobild weiter (error.log).</summary>
