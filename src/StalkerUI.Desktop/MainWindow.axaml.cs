@@ -299,7 +299,7 @@ public partial class MainWindow : Window
             e.Handled = true;
         };
         PositionChanged += (_, _) => { TrackNormalPlacement(); SyncOverlay(); if (_windowOpened) { _savePlacementTimer.Stop(); _savePlacementTimer.Start(); } };
-        Activated += (_, _) => { SyncOverlay(); if (_windowOpened && !_vm.ModalDialogOpen && _overlay != null && _overlay.IsVisible && !_overlay.IsActive) if (_overlay != null && _overlay.IsVisible) { SyncOverlay(force: true); _overlay.Activate(); } };
+        Activated += (_, _) => SyncOverlay();
         RootGrid.LayoutUpdated += (_, _) => SyncOverlay();
 
         Opened += async (_, _) =>
@@ -347,7 +347,6 @@ public partial class MainWindow : Window
     async Task RunModalWithOverlayAsync(Func<Task> modalAction, bool reopenMenu = false)
     {
         _vm.ModalDialogOpen = true;
-        _overlay?.Hide();
         try
         {
             await modalAction();
@@ -356,20 +355,9 @@ public partial class MainWindow : Window
         {
             _vm.ModalDialogOpen = false;
             if (reopenMenu) _vm.ReopenMainMenu();
-            if (_overlay != null)
-            {
-                _overlay.Show(this);
-                SyncOverlay(force: true);
-                _overlay.Topmost = true;
-                _overlay.Topmost = false;
-                _overlay.Activate();
-                _overlay.Focus();
-            }
-            else
-            {
-                Activate();
-                Focus();
-            }
+            Activate();
+            Focus();
+            if (_overlay != null) SyncOverlay(force: true);
         }
     }
 
@@ -488,13 +476,12 @@ public partial class MainWindow : Window
 
     void FocusOnMouseHover()
     {
-        bool targetActive = (_overlay != null && _overlay.IsVisible) ? _overlay.IsActive : IsActive; if (_vm.ModalDialogOpen || targetActive || !IsVisible) return;
+        if (_vm.ModalDialogOpen || IsActive || (_overlay?.IsActive ?? false) || !IsVisible) return;
         var now = DateTime.UtcNow;
         if ((now - _lastHoverFocusUtc).TotalMilliseconds < 300) return;
         _lastHoverFocusUtc = now;
 
-        Window targetWin = (_overlay != null && _overlay.IsVisible) ? _overlay : this;
-        if (OperatingSystem.IsWindows() && targetWin.TryGetPlatformHandle()?.Handle is { } h && h != IntPtr.Zero)
+        if (OperatingSystem.IsWindows() && TryGetPlatformHandle()?.Handle is { } h && h != IntPtr.Zero)
         {
             var fg = GetForegroundWindow();
             uint fgThread = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, IntPtr.Zero) : 0;
@@ -512,8 +499,8 @@ public partial class MainWindow : Window
             var fw = new FLASHWINFO { cbSize = (uint)System.Runtime.InteropServices.Marshal.SizeOf<FLASHWINFO>(), hwnd = h, dwFlags = 0, uCount = 0, dwTimeout = 0 };
             FlashWindowEx(ref fw);
         }
-        targetWin.Activate();
-        targetWin.Focus();
+        Activate();
+        Focus();
     }
 
     void ToggleFullscreen() =>
