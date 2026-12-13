@@ -194,6 +194,7 @@ public sealed class StalkerClient : IDisposable
     async Task<JsonElement> RequestAsync(string loadUrl, string type, string action, string extra, bool authorize, TimeSpan timeout)
     {
         var url = $"{loadUrl}?type={type}&action={action}{extra}&JsHttpRequest=1-xml";
+        PortalLog.Write(_origin, $"GET [{Mac}] {url}");
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
         req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
         req.Headers.TryAddWithoutValidation("X-User-Agent", "Model: MAG250; Link: WiFi");

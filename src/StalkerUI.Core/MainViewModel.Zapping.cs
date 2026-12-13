@@ -248,6 +248,7 @@ public sealed partial class MainViewModel
             if (!ReferenceEquals(_playing, c)) { _fallback = _playing; _playing = c; }
             PersistSelection(c);
             StartVideoWatchdog(c);
+            PortalLog.Write(_settings.PortalUrl, $"STREAM [{api.Mac}] {c.Name} -> {url}");
             _video?.Stop();
             _video?.Play(url, new[] { "http-user-agent=" + StalkerClient.StreamUserAgent, "http-reconnect=true" });
         }
