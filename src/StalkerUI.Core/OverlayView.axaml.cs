@@ -357,7 +357,7 @@ public partial class OverlayView : UserControl
 
             if (visual is Border b && b.Classes.Contains("row") && b.DataContext is Row row)
             {
-                if (e.ClickCount < 2) _vm.ClickRow(row);
+                if (_vm.Mode == UiMode.Menu || e.ClickCount < 2) _vm.ClickRow(row);
                 e.Handled = true;
                 return;
             }
