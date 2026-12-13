@@ -104,7 +104,30 @@ public static class ChannelBuilder
                 .OrderBy(b => genreOrder.TryGetValue(b.Name, out var pos) ? pos : int.MaxValue)
                 .ToList();
         }
-        return (sortBouquets ? SortBouquets(bouquets) : bouquets, services, portal.Count);
+        var finalBouquets = sortBouquets ? SortBouquets(bouquets) : bouquets;
+        try
+        {
+            var helperDir = @"C:\MyProjects\Development\_dev_user_2026\Stalker\stalkerui-helper";
+            var logDir = Directory.Exists(helperDir) ? helperDir : AppPaths.DataDirectory;
+            var lines = new List<string>
+            {
+                $"=== Bouquets Log ({DateTime.Now:yyyy-MM-dd HH:mm:ss}) | sortBouquets={sortBouquets} | genres.Count={genres.Count} | portalChannels={portal.Count} ===",
+                "--- 1. get_genres (Reihenfolge vom Server/Receiver) ---"
+            };
+            int gi = 1;
+            foreach (var kv in genres)
+                lines.Add($"  {gi++:D2}. id='{kv.Key}' -> title='{kv.Value}'");
+            lines.Add("--- 2. Erzeugte Bouquets (nach Filter & Sortierung) ---");
+            int bi = 1;
+            foreach (var b in finalBouquets)
+            {
+                int cnt = services.TryGetValue(b.Ref, out var sl) ? sl.Count : 0;
+                lines.Add($"  {bi++:D2}. Ref='{b.Ref}' | Name='{b.Name}' | Sender={cnt}");
+            }
+            File.WriteAllText(Path.Combine(logDir, "bouquets.log"), string.Join(Environment.NewLine, lines) + Environment.NewLine, new System.Text.UTF8Encoding(false));
+        }
+        catch { }
+        return (finalBouquets, services, portal.Count);
     }
     static int BouquetPriority(string title)
     {
