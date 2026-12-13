@@ -112,7 +112,22 @@ public partial class ConnectionView : UserControl
         _settings.Mac = sel > 0 && sel - 1 < _macs.Count ? _macs[sel - 1].Mac : "";
         var portals = PortalStore.LoadAll(_settings);
         var active = portals.FirstOrDefault(p => p.PortalUrl.Trim().TrimEnd('/').Equals(portal, StringComparison.OrdinalIgnoreCase));
-        if (active != null && !string.IsNullOrEmpty(_pickedPlaylistPath))
+        if (active == null)
+        {
+            var prov = ProviderList.Load();
+            var macLines = prov.Macs.Select(m => m.Expires.HasValue ? $"{m.Mac}, {m.Expires.Value:yyyy-MM-dd HH:mm}" : m.Mac).ToList();
+            if (macLines.Count == 0 && !string.IsNullOrWhiteSpace(_settings.Mac)) macLines.Add(_settings.Mac);
+            active = new PortalProfile
+            {
+                Name = Uri.TryCreate(portal, UriKind.Absolute, out var u) ? u.Host : portal,
+                PortalUrl = portal,
+                MacsText = string.Join(Environment.NewLine, macLines),
+                PlaylistPath = _pickedPlaylistPath
+            };
+            portals.Add(active);
+            PortalStore.SaveAll(portals);
+        }
+        else if (!string.IsNullOrEmpty(_pickedPlaylistPath))
         {
             active.PlaylistPath = _pickedPlaylistPath;
             PortalStore.SaveAll(portals);

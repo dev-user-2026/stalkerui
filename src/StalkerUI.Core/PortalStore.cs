@@ -33,6 +33,7 @@ public static class PortalStore
         var initial = new List<PortalProfile>();
         var existingProvider = File.Exists(AppPaths.ProviderFile) ? File.ReadAllText(AppPaths.ProviderFile, Encoding.UTF8) : "";
         var url = !string.IsNullOrWhiteSpace(currentSettings.PortalUrl) ? currentSettings.PortalUrl : ProviderList.Load().Portal;
+        if (string.IsNullOrWhiteSpace(url)) return initial;
         var macLines = existingProvider.Split('\n')
             .Select(l => l.Trim())
             .Where(l => l.Length > 0 && !l.StartsWith('#') && System.Text.RegularExpressions.Regex.IsMatch(l, "^[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}"))
