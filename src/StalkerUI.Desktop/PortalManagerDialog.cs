@@ -299,7 +299,6 @@ public static class PortalManagerDialog
             new TextBlock { Text = Loc.T("lbl_portal_epg"), FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0") }, epgRow,
             statusLbl
         } };
-
         var form = new DockPanel { LastChildFill = true, Children = { buttonBar, fieldsStack } };
         var rootGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("250,16,*"), Width = 900, Height = 440, Margin = new Thickness(16) };
         Grid.SetColumn(listBox, 0); Grid.SetColumn(form, 2);
