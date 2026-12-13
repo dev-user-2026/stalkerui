@@ -12,7 +12,6 @@
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <!-- OverlayView/ConnectionView werden nur im Code erzeugt (Konstruktor mit Parametern), nicht per Runtime-Loader -->
     <NoWarn>$(NoWarn);AVLN3001</NoWarn>
-      <DefineConstants>$(DefineConstants);TEST</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <!-- Sprachdateien (JSON) in die App einbetten; weitere Sprachen können zusätzlich als Dateien abgelegt werden -->

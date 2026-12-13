@@ -120,7 +120,7 @@
     "msg_no_previous":  "No previous channel",
     "conn_title":  "Connection to the Stalker portal",
     "conn_portal":  "Portal address",
-    "conn_portal_example":  "e.g. http://marvelhd.eu:8080",
+    "conn_portal_example":  "e.g. http://example.com",
     "conn_mac":  "MAC address",
     "conn_mac_auto":  "Automatic (next valid)",
     "conn_mac_expired":  "expired",

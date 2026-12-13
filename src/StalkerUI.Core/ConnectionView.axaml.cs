@@ -22,23 +22,6 @@ public partial class ConnectionView : UserControl
         _settings = settings;
         PortalBox.Text = settings.PortalUrl.Length > 0 ? settings.PortalUrl : ProviderList.Load().Portal;
         RefreshFileInfo();
-#if TEST
-        var testCandidates = new[]
-        {
-            @"C:\MyProjects\Development\provider.txt",
-            @"C:\MyProjects\Development\stalkerui\provider.txt"
-        };
-        var foundTest = testCandidates.FirstOrDefault(File.Exists);
-        if (!File.Exists(AppPaths.ProviderFile) && foundTest != null)
-        {
-            Directory.CreateDirectory(AppPaths.DataDirectory);
-            File.Copy(foundTest, AppPaths.ProviderFile, overwrite: true);
-        }
-        var parsedTest = ProviderList.Load();
-        if (parsedTest.Portal.Length > 0 && string.IsNullOrWhiteSpace(PortalBox.Text))
-            PortalBox.Text = parsedTest.Portal;
-        RefreshFileInfo();
-#endif
         FillMacs(settings.Mac);
     }
 
@@ -88,23 +71,6 @@ public partial class ConnectionView : UserControl
             if (parsed.Portal.Length > 0) PortalBox.Text = parsed.Portal;
             ErrorText.IsVisible = false;
             RefreshFileInfo();
-#if TEST
-        var testCandidates = new[]
-        {
-            @"C:\MyProjects\Development\provider.txt",
-            @"C:\MyProjects\Development\stalkerui\provider.txt"
-        };
-        var foundTest = testCandidates.FirstOrDefault(File.Exists);
-        if (!File.Exists(AppPaths.ProviderFile) && foundTest != null)
-        {
-            Directory.CreateDirectory(AppPaths.DataDirectory);
-            File.Copy(foundTest, AppPaths.ProviderFile, overwrite: true);
-        }
-        var parsedTest = ProviderList.Load();
-        if (parsedTest.Portal.Length > 0 && string.IsNullOrWhiteSpace(PortalBox.Text))
-            PortalBox.Text = parsedTest.Portal;
-        RefreshFileInfo();
-#endif
             FillMacs("");
         }
         catch (Exception ex) { AppLog.Write(ex); ShowError(ex.Message); }
@@ -122,23 +88,6 @@ public partial class ConnectionView : UserControl
             File.WriteAllText(AppPaths.PlaylistFile, text);     // geänderte Datei macht die Senderlisten-Kopie ungültig
             ErrorText.IsVisible = false;
             RefreshFileInfo();
-#if TEST
-        var testCandidates = new[]
-        {
-            @"C:\MyProjects\Development\provider.txt",
-            @"C:\MyProjects\Development\stalkerui\provider.txt"
-        };
-        var foundTest = testCandidates.FirstOrDefault(File.Exists);
-        if (!File.Exists(AppPaths.ProviderFile) && foundTest != null)
-        {
-            Directory.CreateDirectory(AppPaths.DataDirectory);
-            File.Copy(foundTest, AppPaths.ProviderFile, overwrite: true);
-        }
-        var parsedTest = ProviderList.Load();
-        if (parsedTest.Portal.Length > 0 && string.IsNullOrWhiteSpace(PortalBox.Text))
-            PortalBox.Text = parsedTest.Portal;
-        RefreshFileInfo();
-#endif
         }
         catch (Exception ex) { AppLog.Write(ex); ShowError(ex.Message); }
     }
