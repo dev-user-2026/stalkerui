@@ -222,13 +222,7 @@ public partial class MainWindow : Window
         _vm.RemoteLearnRequested += () => _ = RunModalWithOverlayAsync(() => RemoteLearnDialog.ShowAsync(this), reopenMenu: true);
         _vm.PortalManagerRequested += () =>
         {
-            _ = RunModalWithOverlayAsync(async () =>
-            {
-                if (!await PortalManagerDialog.ShowAsync(this, _vm))
-                {
-                    Dispatcher.UIThread.Post(() => _vm.ReopenMainMenu(), DispatcherPriority.Background);
-                }
-            }, reopenMenu: false);
+            _ = RunModalWithOverlayAsync(async () => !await PortalManagerDialog.ShowAsync(this, _vm));
         };
         _vm.ConnectionDialogRequested += async settings =>
         {
@@ -335,13 +329,17 @@ public partial class MainWindow : Window
         Closed += (_, _) => _vm.Dispose();
     }
 
-    async Task RunModalWithOverlayAsync(Func<Task> modalAction, bool reopenMenu = false)
+    Task RunModalWithOverlayAsync(Func<Task> modalAction, bool reopenMenu = false) =>
+        RunModalWithOverlayAsync(async () => { await modalAction(); return reopenMenu; });
+
+    async Task RunModalWithOverlayAsync(Func<Task<bool>> modalAction)
     {
+        bool reopenAfter = false;
         _vm.ModalDialogOpen = true;
         _overlay?.Hide();
         try
         {
-            await modalAction();
+            reopenAfter = await modalAction();
         }
         finally
         {
@@ -353,7 +351,7 @@ public partial class MainWindow : Window
             }
             Activate();
             Focus();
-            if (reopenMenu) _vm.ReopenMainMenu();
+            if (reopenAfter) _vm.ReopenMainMenu();
         }
     }
 
