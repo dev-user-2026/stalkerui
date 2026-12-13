@@ -51,7 +51,9 @@
       <Setter Property="Background" Value="#33FFFFFF"/>
     </Style>
     <Style Selector="Button.hint">
-      <Setter Property="Background" Value="#4D162036"/>
+      <Setter Property="Background" Value="#C40A101E"/>
+      <Setter Property="BorderBrush" Value="#55FFFFFF"/>
+      <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Foreground" Value="#FFFFFFFF"/>
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="MinHeight" Value="38"/>
