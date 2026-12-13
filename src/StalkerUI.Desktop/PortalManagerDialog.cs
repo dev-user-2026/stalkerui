@@ -336,8 +336,11 @@ public static class PortalManagerDialog
         }
 
         DialogChrome.Apply(dlg, Loc.T("dlg_portals_title"), rootGrid);
+        var closeTcs = new TaskCompletionSource();
+        dlg.Closed += (_, _) => closeTcs.TrySetResult();
         dlg.Opened += (_, _) => { dlg.Activate(); dlg.Focus(); Dispatcher.UIThread.Post(() => { if (listBox.Items.Count > 0) { listBox.Focus(); if (listBox.SelectedIndex >= 0) listBox.ContainerFromIndex(listBox.SelectedIndex)?.Focus(); } else dlg.Focus(); }, DispatcherPriority.Input); };
-        await dlg.ShowDialog(owner);
+        dlg.Show(owner);
+        await closeTcs.Task;
         return connected;
     }
 }
