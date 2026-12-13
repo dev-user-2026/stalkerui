@@ -283,15 +283,15 @@ public static Control CreatePortalManagerOverlay(MainViewModel vm, Action close)
 
     public static Control BuildConfirmBody(string message, Action<bool> done, out Button yesBtnOut)
     {
-        var msg = new TextBlock { Text = message, FontSize = 17, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
-        var yesBtn = yesBtnOut = new Button { Content = Loc.T("btn_yes"), MinWidth = 100, Padding = new Thickness(18, 9), HorizontalContentAlignment = HorizontalAlignment.Center };
-        var noBtn = new Button { Content = Loc.T("btn_no"), MinWidth = 100, Padding = new Thickness(18, 9), HorizontalContentAlignment = HorizontalAlignment.Center };
+        var msg = new TextBlock { Text = message, FontSize = 15, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 4) };
+        var yesBtn = yesBtnOut = new Button { Content = Loc.T("btn_yes"), MinWidth = 84, Padding = new Thickness(14, 6), FontSize = 14, HorizontalContentAlignment = HorizontalAlignment.Center };
+        var noBtn = new Button { Content = Loc.T("btn_no"), MinWidth = 84, Padding = new Thickness(14, 6), FontSize = 14, HorizontalContentAlignment = HorizontalAlignment.Center };
         yesBtn.Click += (_, _) => done(true);
         noBtn.Click += (_, _) => done(false);
         yesBtn.KeyDown += (_, e) => { if (e.Key == Key.Right) { e.Handled = true; noBtn.Focus(); } else if (e.Key == Key.Enter) { e.Handled = true; done(true); } };
         noBtn.KeyDown += (_, e) => { if (e.Key == Key.Left) { e.Handled = true; yesBtn.Focus(); } else if (e.Key == Key.Enter) { e.Handled = true; done(false); } };
-        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 12, Children = { yesBtn, noBtn } };
-        var stack = new StackPanel { Margin = new Thickness(20), Spacing = 16, Children = { msg, row } };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 10, Children = { yesBtn, noBtn } };
+        var stack = new StackPanel { Margin = new Thickness(16, 12), Spacing = 12, Children = { msg, row } };
         stack.KeyDown += (_, e) =>
         {
             if (e.Key is Key.J or Key.Y) { e.Handled = true; done(true); }
@@ -306,7 +306,7 @@ public static Control CreatePortalManagerOverlay(MainViewModel vm, Action close)
         var tcs = new TaskCompletionSource<bool>();
         if (top is Window owner)
         {
-            var dlg = new Window { Title = title, Width = 420, CanResize = false, ShowInTaskbar = false, SystemDecorations = SystemDecorations.None, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White };
+            var dlg = new Window { Title = title, Width = 330, SizeToContent = SizeToContent.Height, CanResize = false, ShowInTaskbar = false, SystemDecorations = SystemDecorations.None, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White };
             var body = BuildConfirmBody(message, res => { tcs.TrySetResult(res); dlg.Close(); }, out var yesBtn);
             dlg.Content = BuildWindowFrame(title, body, () => { tcs.TrySetResult(false); dlg.Close(); });
             dlg.Opened += (_, _) => { dlg.Activate(); Dispatcher.UIThread.Post(() => yesBtn.Focus(), DispatcherPriority.Input); };
@@ -319,6 +319,7 @@ public static Control CreatePortalManagerOverlay(MainViewModel vm, Action close)
             Control? ov = null;
             var body = BuildConfirmBody(message, res => { if (ov != null) rootPanel.Children.Remove(ov); tcs.TrySetResult(res); }, out var yesBtn);
             ov = BuildChrome(title, body, () => { if (ov != null) rootPanel.Children.Remove(ov); tcs.TrySetResult(false); });
+            if (ov is Border { Child: Border card }) card.MaxWidth = 350;
             rootPanel.Children.Add(ov);
             Dispatcher.UIThread.Post(() => yesBtn.Focus(), DispatcherPriority.Input);
             return await tcs.Task;
