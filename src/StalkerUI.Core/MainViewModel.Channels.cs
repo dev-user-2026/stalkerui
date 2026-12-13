@@ -28,7 +28,6 @@ public sealed partial class MainViewModel
                     Number = c.Number, Name = ChannelKey.CleanTitle(string.IsNullOrEmpty(c.RawName) ? c.Name : c.RawName), RawName = string.IsNullOrEmpty(c.RawName) ? c.Name : c.RawName, Ref = c.Ref, BouquetRef = c.BouquetRef, Url = c.Url, PortalId = c.PortalId, Cmd = c.Cmd, TvgId = c.TvgId,
                 }).ToList();
             FinishLists(cache.SavedAt, cache.Matched);
-            ChannelBuilder.WriteBouquetLog("ChannelCache.Load", _bouquets, _services);
             return;
         }
 
