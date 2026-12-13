@@ -278,7 +278,7 @@ public partial class MainWindow : Window
             e.Handled = true;
         };
         PositionChanged += (_, _) => { TrackNormalPlacement(); SyncOverlay(); if (_windowOpened) { _savePlacementTimer.Stop(); _savePlacementTimer.Start(); } };
-        Activated += (_, _) => SyncOverlay();
+        Activated += (_, _) => { SyncOverlay(); if (_windowOpened && !_vm.ModalDialogOpen && _overlay != null && _overlay.IsVisible && !_overlay.IsActive) RestoreOverlayFocus(); };
         RootGrid.LayoutUpdated += (_, _) => SyncOverlay();
 
         Opened += async (_, _) =>
@@ -461,7 +461,7 @@ public partial class MainWindow : Window
 
     void FocusOnMouseHover()
     {
-        if (_vm.ModalDialogOpen || IsActive || (_overlay?.IsActive ?? false) || !IsVisible) return;
+        bool targetActive = (_overlay != null && _overlay.IsVisible) ? _overlay.IsActive : IsActive; if (_vm.ModalDialogOpen || targetActive || !IsVisible) return;
         var now = DateTime.UtcNow;
         if ((now - _lastHoverFocusUtc).TotalMilliseconds < 300) return;
         _lastHoverFocusUtc = now;
