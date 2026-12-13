@@ -114,12 +114,13 @@ public static class PortalManagerDialog
                 var m3uDir = Path.GetDirectoryName(picked);
                 if (!string.IsNullOrEmpty(m3uDir) && vm.Settings.LastPlaylistDir != m3uDir) { vm.Settings.LastPlaylistDir = m3uDir; vm.Settings.Save(); }
                 m3uText.Text = picked;
-                PersistCurrent($"Portal-Playlist \"{Path.GetFileName(picked)}\" ({parsed.Count} Einträge) gespeichert.");
+                PortalStore.SavePlaylistEntries(current.Id, parsed);
+                PersistCurrent($"Portal-Playlist \"{Path.GetFileName(picked)}\" ({parsed.Count} Einträge) in JSON gespeichert.");
             }
             finally { subDialogOpen = false; listBox.Focus(); }
         };
         var m3uClearBtn = MakeClearBtn(Loc.T("tip_clear_m3u"));
-        m3uClearBtn.Click += (_, _) => { if (current != null && !string.IsNullOrWhiteSpace(m3uText.Text)) { m3uText.Text = ""; PersistCurrent("Playlist entfernt (Portal-Genres werden verwendet)."); } };
+        m3uClearBtn.Click += (_, _) => { if (current != null && !string.IsNullOrWhiteSpace(m3uText.Text)) { m3uText.Text = ""; PortalStore.DeletePlaylistEntries(current.Id); PersistCurrent("Playlist entfernt (Portal-Genres werden verwendet)."); } };
         var m3uRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,6,Auto,6,Auto") };
         Grid.SetColumn(m3uBox, 0); Grid.SetColumn(m3uPickBtn, 2); Grid.SetColumn(m3uClearBtn, 4);
         m3uRow.Children.Add(m3uBox); m3uRow.Children.Add(m3uPickBtn); m3uRow.Children.Add(m3uClearBtn);
@@ -215,6 +216,7 @@ public static class PortalManagerDialog
         {
             if (delBtn == null || !delBtn.IsEnabled || current == null || portals.Count <= 1 || subDialogOpen) return;
             var deletedName = current.Name;
+            PortalStore.DeletePlaylistEntries(current.Id);
             portals.Remove(current);
             PortalStore.SaveAll(portals);
             current = portals.FirstOrDefault();

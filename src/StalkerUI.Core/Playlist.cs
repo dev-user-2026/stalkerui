@@ -14,11 +14,7 @@ public static class Playlist
 {
     static readonly Regex Attr = new(@"([A-Za-z0-9_-]+)=""([^""]*)""", RegexOptions.CultureInvariant);
 
-    public static List<PlaylistEntry> Load()
-    {
-        var path = PortalStore.GetEffectivePlaylistPath();
-        return File.Exists(path) ? Parse(File.ReadAllText(path, Encoding.UTF8)) : new List<PlaylistEntry>();
-    }
+    public static List<PlaylistEntry> Load() => PortalStore.LoadPlaylistEntries(ConnectionSettings.Load());
 
     public static List<PlaylistEntry> Parse(string text)
     {
@@ -57,8 +53,8 @@ public static class Playlist
         var urls = new List<string>();
         try
         {
-            var path = PortalStore.GetEffectivePlaylistPath();
-            if (!File.Exists(path)) return urls;
+            var path = PortalStore.GetActivePortal(ConnectionSettings.Load())?.PlaylistPath ?? "";
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return urls;
             using var reader = new StreamReader(path, Encoding.UTF8);
             var head = reader.ReadLine()?.TrimStart('\uFEFF') ?? "";
             if (!head.StartsWith("#EXTM3U", StringComparison.OrdinalIgnoreCase)) return urls;
@@ -86,13 +82,5 @@ public static class Playlist
         (entries.Count(e => !ChannelKey.IsMarker(e.Name)), entries.Select(e => e.Group).Distinct().Count());
 
     /// <summary>Änderungsstempel der Playlist-Datei (macht eine gespeicherte Senderlisten-Kopie ungültig, wenn die Datei ersetzt wurde).</summary>
-    public static string Signature()
-    {
-        try
-        {
-            var fi = new FileInfo(PortalStore.GetEffectivePlaylistPath());
-            return fi.Exists ? $"{fi.Length}-{fi.LastWriteTimeUtc.Ticks}" : "";
-        }
-        catch { return ""; }
-    }
+    public static string Signature() => PortalStore.GetPlaylistSignature(ConnectionSettings.Load());
 }

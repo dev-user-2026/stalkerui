@@ -16,6 +16,7 @@ public sealed class PortalProfile
 public static class PortalStore
 {
     static string StorePath => Path.Combine(AppPaths.DataDirectory, "portals.json");
+    static string PlaylistJsonPath(string portalId) => Path.Combine(AppPaths.CacheDirectory, $"playlist-{portalId}.json");
 
     public static List<PortalProfile> LoadAll(ConnectionSettings currentSettings)
     {
@@ -29,72 +30,89 @@ public static class PortalStore
         }
         catch { }
 
-        // Erstmigration aus bestehenden Settings + provider.txt
         var initial = new List<PortalProfile>();
-        var existingProvider = File.Exists(AppPaths.ProviderFile) ? File.ReadAllText(AppPaths.ProviderFile, Encoding.UTF8) : "";
-        var url = !string.IsNullOrWhiteSpace(currentSettings.PortalUrl) ? currentSettings.PortalUrl : ProviderList.Load().Portal;
+        var url = currentSettings.PortalUrl?.Trim() ?? "";
         if (string.IsNullOrWhiteSpace(url)) return initial;
-        var macLines = existingProvider.Split('\n')
-            .Select(l => l.Trim())
-            .Where(l => l.Length > 0 && !l.StartsWith('#') && System.Text.RegularExpressions.Regex.IsMatch(l, "^[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}"))
-            .ToList();
-        if (macLines.Count == 0 && !string.IsNullOrWhiteSpace(currentSettings.Mac))
-            macLines.Add(currentSettings.Mac.Trim());
 
-        if (!string.IsNullOrWhiteSpace(url))
-        {
-            var hostName = Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host : "Standard-Portal";
-            initial.Add(new PortalProfile
-            {
-                Name = hostName,
-                PortalUrl = url.Trim(),
-                MacsText = string.Join(Environment.NewLine, macLines),
-                EpgUrl = ""
-            });
-            SaveAll(initial);
-        }
+        var macLines = new List<string>();
+        if (!string.IsNullOrWhiteSpace(currentSettings.Mac)) macLines.Add(currentSettings.Mac.Trim());
+
+        var hostName = Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host : "Portal";
+        initial.Add(new PortalProfile { Name = hostName, PortalUrl = url, MacsText = string.Join(Environment.NewLine, macLines) });
+        SaveAll(initial);
         return initial;
     }
 
     public static void SaveAll(List<PortalProfile> portals)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(StorePath)!);
-        var json = JsonSerializer.Serialize(portals, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(StorePath, json, new UTF8Encoding(false));
+        File.WriteAllText(StorePath, JsonSerializer.Serialize(portals, new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
     }
 
     public static PortalProfile? GetActivePortal(ConnectionSettings s)
     {
-        try
-        {
-            var all = LoadAll(s);
-            return all.FirstOrDefault(p => p.PortalUrl.Trim().TrimEnd('/').Equals(s.PortalUrl.Trim().TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
-        }
+        try { return LoadAll(s).FirstOrDefault(p => p.PortalUrl.Trim().TrimEnd('/').Equals(s.PortalUrl.Trim().TrimEnd('/'), StringComparison.OrdinalIgnoreCase)); }
         catch { return null; }
     }
 
-    public static string GetEffectivePlaylistPath()
+    public static ProviderList LoadProvider(ConnectionSettings s)
     {
+        var active = GetActivePortal(s);
+        if (active == null) return new ProviderList();
+        var sb = new StringBuilder();
+        sb.AppendLine(active.PortalUrl.Trim());
+        if (!string.IsNullOrWhiteSpace(active.MacsText)) sb.AppendLine(active.MacsText);
+        return ProviderList.Parse(sb.ToString());
+    }
+
+    public static void SavePlaylistEntries(string portalId, IReadOnlyList<PlaylistEntry> entries)
+    {
+        if (string.IsNullOrWhiteSpace(portalId)) return;
+        Directory.CreateDirectory(AppPaths.CacheDirectory);
+        File.WriteAllText(PlaylistJsonPath(portalId), JsonSerializer.Serialize(entries), new UTF8Encoding(false));
+    }
+
+    public static void DeletePlaylistEntries(string portalId)
+    {
+        try { if (!string.IsNullOrWhiteSpace(portalId) && File.Exists(PlaylistJsonPath(portalId))) File.Delete(PlaylistJsonPath(portalId)); } catch { }
+    }
+
+    public static List<PlaylistEntry> LoadPlaylistEntries(ConnectionSettings s)
+    {
+        var active = GetActivePortal(s);
+        if (active == null) return new List<PlaylistEntry>();
         try
         {
-            var s = ConnectionSettings.Load();
-            var active = GetActivePortal(s);
-            if (active != null && !string.IsNullOrWhiteSpace(active.PlaylistPath) && File.Exists(active.PlaylistPath))
-                return active.PlaylistPath;
+            if (File.Exists(PlaylistJsonPath(active.Id)))
+                return JsonSerializer.Deserialize<List<PlaylistEntry>>(File.ReadAllText(PlaylistJsonPath(active.Id), Encoding.UTF8)) ?? new List<PlaylistEntry>();
+        }
+        catch { }
+        if (!string.IsNullOrWhiteSpace(active.PlaylistPath) && File.Exists(active.PlaylistPath))
+        {
+            var parsed = Playlist.Parse(File.ReadAllText(active.PlaylistPath, Encoding.UTF8));
+            if (parsed.Count > 0) SavePlaylistEntries(active.Id, parsed);
+            return parsed;
+        }
+        return new List<PlaylistEntry>();
+    }
+
+    public static string GetPlaylistSignature(ConnectionSettings s)
+    {
+        var active = GetActivePortal(s);
+        if (active == null) return "";
+        try
+        {
+            var fi = new FileInfo(PlaylistJsonPath(active.Id));
+            if (fi.Exists) return $"{fi.Length}-{fi.LastWriteTimeUtc.Ticks}";
+            if (!string.IsNullOrWhiteSpace(active.PlaylistPath) && File.Exists(active.PlaylistPath))
+            {
+                var orig = new FileInfo(active.PlaylistPath);
+                return $"{orig.Length}-{orig.LastWriteTimeUtc.Ticks}";
+            }
         }
         catch { }
         return "";
     }
-    public static void ApplyToProviderFile(PortalProfile p)
-    {
-        var sb = new StringBuilder();
-        sb.AppendLine(p.PortalUrl.Trim());
-        foreach (var raw in (p.MacsText ?? "").Split('\n'))
-        {
-            var line = raw.Trim();
-            if (line.Length > 0) sb.AppendLine(line);
-        }
-        Directory.CreateDirectory(Path.GetDirectoryName(AppPaths.ProviderFile)!);
-        File.WriteAllText(AppPaths.ProviderFile, sb.ToString(), new UTF8Encoding(false));
-    }
+
+    public static void ApplyToProviderFile(PortalProfile p) { }
 }

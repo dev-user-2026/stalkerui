@@ -1,17 +1,16 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Platform.Storage;
 
 namespace StalkerUI;
 
-/// <summary>Eingabe der Verbindungsdaten (Portal, MAC, provider.txt, playlist.m3u); im Desktop-Dialog (ConnectionDialog) und auf Android als Panel (MobileMainView).</summary>
 public partial class ConnectionView : UserControl
 {
     readonly ConnectionSettings _settings;
+    ProviderList _provider = new();
     List<MacEntry> _macs = new();
     string _pickedPlaylistPath = "";
+    List<PlaylistEntry> _pickedPlaylistEntries = new();
 
-    /// <summary>Ergebnis: die neuen Einstellungen oder <c>null</c> bei Abbruch.</summary>
     public event Action<ConnectionSettings?>? Finished;
 
     public ConnectionView() : this(new ConnectionSettings()) { }
@@ -21,23 +20,19 @@ public partial class ConnectionView : UserControl
         InitializeComponent();
         SeedData.EnsureDefaults();
         _settings = settings;
-        PortalBox.Text = settings.PortalUrl.Length > 0 ? settings.PortalUrl : ProviderList.Load().Portal;
+        _provider = PortalStore.LoadProvider(settings);
+        PortalBox.Text = settings.PortalUrl.Length > 0 ? settings.PortalUrl : _provider.Portal;
         RefreshFileInfo();
         FillMacs(settings.Mac);
     }
 
     public void FocusHost() => PortalBox.Focus();
-
-    /// <summary>Abbrechen (z. B. Zurück-Taste auf Android).</summary>
     public void RaiseCancel() => Finished?.Invoke(null);
-
     void OnCancel(object? sender, RoutedEventArgs e) => Finished?.Invoke(null);
 
-    /// <summary>MAC-Auswahl: „Automatisch“ + alle MACs aus provider.txt (abgelaufene gekennzeichnet).</summary>
     void FillMacs(string selected)
     {
-        var provider = ProviderList.Load();
-        _macs = provider.Macs;
+        _macs = _provider.Macs;
         var now = DateTime.Now;
         var items = new List<string> { Loc.T("conn_mac_auto") };
         items.AddRange(_macs.Select(m => $"{m.Mac}  ·  " + (m.IsExpired(now) ? Loc.T("conn_mac_expired") + " " + m.ExpiresText : Loc.T("valid_until", m.ExpiresText))));
@@ -48,11 +43,11 @@ public partial class ConnectionView : UserControl
 
     void RefreshFileInfo()
     {
-        var provider = ProviderList.Load();
-        ProviderInfo.Text = provider.Macs.Count == 0
+        ProviderInfo.Text = _provider.Macs.Count == 0
             ? Loc.T("conn_provider_none")
-            : Loc.T("conn_provider_info", provider.Macs.Count, provider.ValidCount(DateTime.Now));
-        var (entries, groups) = Playlist.Count(Playlist.Load());
+            : Loc.T("conn_provider_info", _provider.Macs.Count, _provider.ValidCount(DateTime.Now));
+        var entriesList = _pickedPlaylistEntries.Count > 0 ? _pickedPlaylistEntries : Playlist.Load();
+        var (entries, groups) = Playlist.Count(entriesList);
         PlaylistInfo.Text = entries == 0 ? "Optional (ohne Playlist: Portal-Genres werden verwendet)" : Loc.T("conn_playlist_info", entries, groups);
     }
 
@@ -67,8 +62,7 @@ public partial class ConnectionView : UserControl
             var parsed = ProviderList.Parse(text);
             if (parsed.Macs.Count == 0) { ShowError(Loc.T("conn_err_provider")); return; }
 
-            Directory.CreateDirectory(AppPaths.DataDirectory);
-            File.WriteAllText(AppPaths.ProviderFile, text);
+            _provider = parsed;
             if (parsed.Portal.Length > 0) PortalBox.Text = parsed.Portal;
             ErrorText.IsVisible = false;
             RefreshFileInfo();
@@ -89,6 +83,7 @@ public partial class ConnectionView : UserControl
             if (parsed.Count == 0) { ShowError(Loc.T("conn_err_playlist")); return; }
 
             _pickedPlaylistPath = path;
+            _pickedPlaylistEntries = parsed;
             var dir = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(dir)) _settings.LastPlaylistDir = dir;
             var (entries, groups) = Playlist.Count(parsed);
@@ -104,40 +99,32 @@ public partial class ConnectionView : UserControl
         if (portal.Length == 0) { ShowError(Loc.T("conn_err_portal")); return; }
         if (!portal.Contains("://")) portal = "http://" + portal;
         if (!Uri.TryCreate(portal, UriKind.Absolute, out _)) { ShowError(Loc.T("conn_err_portal")); return; }
-        if (ProviderList.Load().Macs.Count == 0) { ShowError(Loc.T("conn_provider_none")); return; }
-        // Playlist ist optional: ohne playlist.m3u werden Bouquets und Sender direkt aus dem Portal (über alle MACs) geladen
+        if (_provider.Macs.Count == 0) { ShowError(Loc.T("conn_provider_none")); return; }
 
         int sel = MacBox.SelectedIndex;
         _settings.PortalUrl = portal;
         _settings.Mac = sel > 0 && sel - 1 < _macs.Count ? _macs[sel - 1].Mac : "";
+
         var portals = PortalStore.LoadAll(_settings);
         var active = portals.FirstOrDefault(p => p.PortalUrl.Trim().TrimEnd('/').Equals(portal, StringComparison.OrdinalIgnoreCase));
+        var macLines = _provider.Macs.Select(m => m.Expires.HasValue ? $"{m.Mac}, {m.Expires.Value:yyyy-MM-dd HH:mm}" : m.Mac).ToList();
+        if (macLines.Count == 0 && !string.IsNullOrWhiteSpace(_settings.Mac)) macLines.Add(_settings.Mac);
+
         if (active == null)
         {
-            var prov = ProviderList.Load();
-            var macLines = prov.Macs.Select(m => m.Expires.HasValue ? $"{m.Mac}, {m.Expires.Value:yyyy-MM-dd HH:mm}" : m.Mac).ToList();
-            if (macLines.Count == 0 && !string.IsNullOrWhiteSpace(_settings.Mac)) macLines.Add(_settings.Mac);
-            active = new PortalProfile
-            {
-                Name = Uri.TryCreate(portal, UriKind.Absolute, out var u) ? u.Host : portal,
-                PortalUrl = portal,
-                MacsText = string.Join(Environment.NewLine, macLines),
-                PlaylistPath = _pickedPlaylistPath
-            };
+            active = new PortalProfile { Name = Uri.TryCreate(portal, UriKind.Absolute, out var u) ? u.Host : portal, PortalUrl = portal, MacsText = string.Join(Environment.NewLine, macLines), PlaylistPath = _pickedPlaylistPath };
             portals.Add(active);
-            PortalStore.SaveAll(portals);
         }
-        else if (!string.IsNullOrEmpty(_pickedPlaylistPath))
+        else
         {
-            active.PlaylistPath = _pickedPlaylistPath;
-            PortalStore.SaveAll(portals);
+            active.MacsText = string.Join(Environment.NewLine, macLines);
+            if (!string.IsNullOrEmpty(_pickedPlaylistPath)) active.PlaylistPath = _pickedPlaylistPath;
         }
+        PortalStore.SaveAll(portals);
+        if (_pickedPlaylistEntries.Count > 0) PortalStore.SavePlaylistEntries(active.Id, _pickedPlaylistEntries);
+
         Finished?.Invoke(_settings);
     }
 
-    void ShowError(string text)
-    {
-        ErrorText.Text = text;
-        ErrorText.IsVisible = true;
-    }
+    void ShowError(string text) { ErrorText.Text = text; ErrorText.IsVisible = true; }
 }

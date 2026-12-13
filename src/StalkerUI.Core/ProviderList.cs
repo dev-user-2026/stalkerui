@@ -29,11 +29,7 @@ public sealed class ProviderList
         "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd", "dd.MM.yyyy HH:mm", "dd.MM.yyyy",
     };
 
-    public static ProviderList Load()
-    {
-        var path = AppPaths.ProviderFile;
-        return File.Exists(path) ? Parse(File.ReadAllText(path, Encoding.UTF8)) : new ProviderList();
-    }
+    public static ProviderList Load() => PortalStore.LoadProvider(ConnectionSettings.Load());
 
     public static ProviderList Parse(string text)
     {

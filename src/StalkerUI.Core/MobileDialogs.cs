@@ -201,9 +201,7 @@ public static Control CreatePortalManagerOverlay(MainViewModel vm, Action close)
             {
                 var initDir = !string.IsNullOrWhiteSpace(vm.Settings.LastPortalDir) && Directory.Exists(vm.Settings.LastPortalDir) ? vm.Settings.LastPortalDir : null; var pickedP = await AvaloniaFilePicker.PickFilePathAsync(loadPortalFileBtn, "Portal-Datei laden (*.txt)", initDir, "*.txt"); if (!string.IsNullOrEmpty(pickedP)) { var d = Path.GetDirectoryName(pickedP); if (!string.IsNullOrEmpty(d)) { vm.Settings.LastPortalDir = d; vm.Settings.Save(); } } var text = !string.IsNullOrEmpty(pickedP) && File.Exists(pickedP) ? await File.ReadAllTextAsync(pickedP, System.Text.Encoding.UTF8) : null;
                 if (string.IsNullOrWhiteSpace(text)) return;
-                Directory.CreateDirectory(AppPaths.DataDirectory);
-                File.WriteAllText(AppPaths.ProviderFile, text, System.Text.Encoding.UTF8);
-                var parsed = ProviderList.Load();
+                var parsed = ProviderList.Parse(text);
                 if (!string.IsNullOrWhiteSpace(parsed.Portal))
                 {
                     urlBox.Text = parsed.Portal;
@@ -225,9 +223,8 @@ public static Control CreatePortalManagerOverlay(MainViewModel vm, Action close)
                 if (string.IsNullOrWhiteSpace(text)) return;
                 var items = Playlist.Parse(text);
                 if (items.Count == 0) { statusLbl.Text = "UngÃ¼ltige oder leere M3U-Playlist."; return; }
-                Directory.CreateDirectory(AppPaths.DataDirectory);
-                File.WriteAllText(AppPaths.PlaylistFile, text, System.Text.Encoding.UTF8);
-                statusLbl.Text = $"Playlist geladen ({items.Count} EintrÃ¤ge).";
+                if (listBox.SelectedIndex >= 0 && listBox.SelectedIndex < portals.Count) PortalStore.SavePlaylistEntries(portals[listBox.SelectedIndex].Id, items);
+                statusLbl.Text = $"Playlist geladen ({items.Count} Einträge).";
             }
             catch (Exception ex) { statusLbl.Text = "Fehler: " + ex.Message; }
         };
