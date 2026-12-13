@@ -91,6 +91,19 @@ public static class ChannelBuilder
         }
 
         LinkEpg(services.Values.SelectMany(l => l));
+        if (!sortBouquets && genres.Count > 0)
+        {
+            var genreOrder = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            int idx = 0;
+            foreach (var kv in genres)
+            {
+                if (!string.IsNullOrWhiteSpace(kv.Value))
+                    genreOrder.TryAdd(kv.Value, idx++);
+            }
+            bouquets = bouquets
+                .OrderBy(b => genreOrder.TryGetValue(b.Name, out var pos) ? pos : int.MaxValue)
+                .ToList();
+        }
         return (sortBouquets ? SortBouquets(bouquets) : bouquets, services, portal.Count);
     }
     static int BouquetPriority(string title)

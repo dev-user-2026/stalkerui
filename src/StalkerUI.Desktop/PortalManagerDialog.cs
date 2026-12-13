@@ -60,7 +60,19 @@ public static class PortalManagerDialog
             current.SortBouquets = !current.SortBouquets;
             UpdateSortToggleText(current.SortBouquets);
             PortalStore.SaveAll(portals);
-            SetStatus($"Bouquet-Reihenfolge: {(current.SortBouquets ? "DE / AT / CH zuerst" : "Original (Receiver / Portal)")} (gilt beim nächsten Laden).");
+            try
+            {
+                var tmpSet = new ConnectionSettings { PortalUrl = current.PortalUrl };
+                var (h, pt) = tmpSet.PortalHost;
+                var cleanHost = new string(h.Select(ch => char.IsLetterOrDigit(ch) || ch is '.' or '-' ? ch : '_').ToArray());
+                foreach (var mode in new[] { "portal", "playlist" })
+                {
+                    var cf = Path.Combine(AppPaths.CacheDirectory, $"channels-{cleanHost}-{pt}-{mode}.json");
+                    if (File.Exists(cf)) File.Delete(cf);
+                }
+            }
+            catch { }
+            SetStatus($"Bouquet-Reihenfolge: {(current.SortBouquets ? "DE / AT / CH zuerst" : "Original (Receiver / Portal)")} (gilt beim nächsten Laden / F2).");
             listBox.Focus();
         }
         sortToggleBtn.Click += (_, _) => ToggleSortBouquets();

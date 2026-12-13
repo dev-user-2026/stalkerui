@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <Version>0.167.0.0</Version>
-    <AndroidVersionCode>167</AndroidVersionCode>
+    <Version>0.168.0.0</Version>
+    <AndroidVersionCode>168</AndroidVersionCode>
   </PropertyGroup>
 </Project>
