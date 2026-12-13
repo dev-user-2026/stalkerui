@@ -281,6 +281,51 @@ public static Control CreatePortalManagerOverlay(MainViewModel vm, Action close)
         return BuildChrome(Loc.T("dlg_portals_title"), body, close);
     }
 
+    public static Control BuildConfirmBody(string message, Action<bool> done, out Button yesBtnOut)
+    {
+        var msg = new TextBlock { Text = message, FontSize = 17, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
+        var yesBtn = yesBtnOut = new Button { Content = Loc.T("btn_yes"), MinWidth = 100, Padding = new Thickness(18, 9), HorizontalContentAlignment = HorizontalAlignment.Center };
+        var noBtn = new Button { Content = Loc.T("btn_no"), MinWidth = 100, Padding = new Thickness(18, 9), HorizontalContentAlignment = HorizontalAlignment.Center };
+        yesBtn.Click += (_, _) => done(true);
+        noBtn.Click += (_, _) => done(false);
+        yesBtn.KeyDown += (_, e) => { if (e.Key == Key.Right) { e.Handled = true; noBtn.Focus(); } else if (e.Key == Key.Enter) { e.Handled = true; done(true); } };
+        noBtn.KeyDown += (_, e) => { if (e.Key == Key.Left) { e.Handled = true; yesBtn.Focus(); } else if (e.Key == Key.Enter) { e.Handled = true; done(false); } };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 12, Children = { yesBtn, noBtn } };
+        var stack = new StackPanel { Margin = new Thickness(20), Spacing = 16, Children = { msg, row } };
+        stack.KeyDown += (_, e) =>
+        {
+            if (e.Key is Key.J or Key.Y) { e.Handled = true; done(true); }
+            else if (e.Key is Key.N or Key.Escape or Key.Back) { e.Handled = true; done(false); }
+        };
+        return stack;
+    }
+
+    public static async Task<bool> ConfirmAsync(Control anchor, string title, string message)
+    {
+        var top = TopLevel.GetTopLevel(anchor);
+        var tcs = new TaskCompletionSource<bool>();
+        if (top is Window owner)
+        {
+            var dlg = new Window { Title = title, Width = 420, CanResize = false, ShowInTaskbar = false, SystemDecorations = SystemDecorations.None, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White };
+            var body = BuildConfirmBody(message, res => { tcs.TrySetResult(res); dlg.Close(); }, out var yesBtn);
+            dlg.Content = BuildWindowFrame(title, body, () => { tcs.TrySetResult(false); dlg.Close(); });
+            dlg.Opened += (_, _) => Dispatcher.UIThread.Post(() => yesBtn.Focus(), DispatcherPriority.Input);
+            dlg.Closed += (_, _) => tcs.TrySetResult(false);
+            await dlg.ShowDialog(owner);
+            return await tcs.Task;
+        }
+        if (top?.Content is Panel rootPanel)
+        {
+            Control? ov = null;
+            var body = BuildConfirmBody(message, res => { if (ov != null) rootPanel.Children.Remove(ov); tcs.TrySetResult(res); }, out var yesBtn);
+            ov = BuildChrome(title, body, () => { if (ov != null) rootPanel.Children.Remove(ov); tcs.TrySetResult(false); });
+            rootPanel.Children.Add(ov);
+            Dispatcher.UIThread.Post(() => yesBtn.Focus(), DispatcherPriority.Input);
+            return await tcs.Task;
+        }
+        return true;
+    }
+
     public static Control CreateTextReportOverlay(string title, string text, Action close)
     {
         var viewer = new ScrollViewer

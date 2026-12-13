@@ -30,7 +30,21 @@ public sealed class MobileMainView : UserControl
         Current = this;
         Focusable = true;
         DataContext = _vm;
-        _vm.ExitRequested += () => exit?.Invoke();
+        _vm.ExitRequested += async () =>
+        {
+            if (_vm.ModalDialogOpen) return;
+            _vm.ModalDialogOpen = true;
+            try
+            {
+                if (await MobileDialogs.ConfirmAsync(this, Loc.T("menu_quit"), Loc.T("quit_confirm_msg")))
+                    exit?.Invoke();
+            }
+            finally
+            {
+                _vm.ModalDialogOpen = false;
+                Focus();
+            }
+        };
 
         var root = new Grid { Background = Brushes.Black };
 

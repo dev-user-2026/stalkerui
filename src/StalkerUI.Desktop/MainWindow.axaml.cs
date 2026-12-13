@@ -23,7 +23,22 @@ public partial class MainWindow : Window
         InitializeComponent();
         RestoreWindowPlacement();
         DataContext = _vm;
-        _vm.ExitRequested += () => Close();
+        _vm.ExitRequested += async () =>
+        {
+            if (_vm.ModalDialogOpen) return;
+            _vm.ModalDialogOpen = true;
+            try
+            {
+                if (await MobileDialogs.ConfirmAsync(this, Loc.T("menu_quit"), Loc.T("quit_confirm_msg")))
+                    Close();
+            }
+            finally
+            {
+                _vm.ModalDialogOpen = false;
+                Activate();
+                if (_overlay != null) SyncOverlay(force: true);
+            }
+        };
         _savePlacementTimer.Tick += (_, _) => { _savePlacementTimer.Stop(); if (_windowOpened) SaveWindowPlacement(); };
         PropertyChanged += (_, e) =>
         {
