@@ -325,16 +325,25 @@ public partial class MainWindow : Window
 
     void RestoreOverlayFocus()
     {
-        if (_overlay != null && _overlay.IsVisible)
+        Dispatcher.UIThread.Post(() =>
         {
-            SyncOverlay(force: true);
-            _overlay.Activate();
-        }
-        else
-        {
-            Activate();
-            Focus();
-        }
+            if (_overlay != null && _overlay.IsVisible)
+            {
+                SyncOverlay(force: true);
+                if (OperatingSystem.IsWindows() && _overlay.TryGetPlatformHandle()?.Handle is { } oh && oh != IntPtr.Zero)
+                {
+                    BringWindowToTop(oh);
+                    SetForegroundWindow(oh);
+                }
+                _overlay.Activate();
+                _overlay.Focus();
+            }
+            else
+            {
+                Activate();
+                Focus();
+            }
+        }, DispatcherPriority.Input);
     }
 
     /// <summary>Legt den VideoView an; bei einem Fehler läuft die App ohne Videobild weiter (error.log).</summary>

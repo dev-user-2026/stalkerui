@@ -26,18 +26,20 @@ public static class PortalManagerDialog
         var statusLbl = new TextBlock { FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0"), TextWrapping = TextWrapping.Wrap };
         void SetStatus(string msg, bool error = false) { statusLbl.Foreground = SolidColorBrush.Parse(error ? "#FFE57373" : "#FF9DB7E0"); statusLbl.Text = msg; }
 
-        TextBox MakeReadOnlyField(string watermark, double height = double.NaN, bool multi = false)
+        (Border Box, TextBlock Text) MakeReadOnlyField(string watermark, double height = double.NaN, bool multi = false)
         {
-            var tb = new TextBox { Watermark = watermark, IsReadOnly = true, Focusable = false, IsTabStop = false, AcceptsReturn = multi, TextWrapping = TextWrapping.NoWrap, Cursor = new Cursor(StandardCursorType.Arrow) };
-            if (!double.IsNaN(height)) tb.Height = height;
-            return tb;
+            var tb = new TextBlock { FontSize = 14, Foreground = Brushes.White, TextWrapping = TextWrapping.NoWrap, TextTrimming = multi ? TextTrimming.None : TextTrimming.CharacterEllipsis, VerticalAlignment = multi ? VerticalAlignment.Top : VerticalAlignment.Center };
+            var content = multi ? (Control)new ScrollViewer { Content = tb, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto } : tb;
+            var b = new Border { Background = SolidColorBrush.Parse("#FF0F172A"), BorderBrush = SolidColorBrush.Parse("#FF334155"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 6), MinHeight = 32, Child = content, [ToolTip.TipProperty] = watermark };
+            if (!double.IsNaN(height)) b.Height = height;
+            return (b, tb);
         }
 
-        var nameBox = MakeReadOnlyField(Loc.T("wm_portal_name"));
-        var urlBox = MakeReadOnlyField(Loc.T("wm_portal_url"));
-        var macsBox = MakeReadOnlyField("MAC-Adresse(n) aus Portal-Datei", 110, multi: true);
-        var m3uBox = MakeReadOnlyField(Loc.T("wm_portal_m3u"));
-        var epgBox = MakeReadOnlyField(Loc.T("wm_portal_epg"));
+        var (nameBox, nameText) = MakeReadOnlyField(Loc.T("wm_portal_name"));
+        var (urlBox, urlText) = MakeReadOnlyField(Loc.T("wm_portal_url"));
+        var (macsBox, macsText) = MakeReadOnlyField("MAC-Adresse(n) aus Portal-Datei", 110, multi: true);
+        var (m3uBox, m3uText) = MakeReadOnlyField(Loc.T("wm_portal_m3u"));
+        var (epgBox, epgText) = MakeReadOnlyField(Loc.T("wm_portal_epg"));
 
         Button? infoBtn = null, newBtn = null, delBtn = null, connectBtn = null;
         bool loadingFields = false, subDialogOpen = false;
@@ -73,11 +75,11 @@ public static class PortalManagerDialog
         {
             loadingFields = true;
             current = p;
-            nameBox.Text = p?.Name ?? "";
-            urlBox.Text = p?.PortalUrl ?? "";
-            macsBox.Text = string.Join(Environment.NewLine, (p?.MacsText ?? "").Split('\n').Select(l => l.Trim()).Where(l => System.Text.RegularExpressions.Regex.IsMatch(l, "^[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}")));
-            m3uBox.Text = p?.PlaylistPath ?? "";
-            epgBox.Text = p?.EpgUrl ?? "";
+            nameText.Text = p?.Name ?? "";
+            urlText.Text = p?.PortalUrl ?? "";
+            macsText.Text = string.Join(Environment.NewLine, (p?.MacsText ?? "").Split('\n').Select(l => l.Trim()).Where(l => System.Text.RegularExpressions.Regex.IsMatch(l, "^[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}")));
+            m3uText.Text = p?.PlaylistPath ?? "";
+            epgText.Text = p?.EpgUrl ?? "";
             loadingFields = false;
             UpdateButtonStates();
         }
@@ -85,8 +87,8 @@ public static class PortalManagerDialog
         void PersistCurrent(string message)
         {
             if (current == null) return;
-            current.PlaylistPath = (m3uBox.Text ?? "").Trim();
-            current.EpgUrl = (epgBox.Text ?? "").Trim();
+            current.PlaylistPath = (m3uText.Text ?? "").Trim();
+            current.EpgUrl = (epgText.Text ?? "").Trim();
             PortalStore.SaveAll(portals);
             RefreshList(current);
             UpdateButtonStates();
@@ -102,18 +104,18 @@ public static class PortalManagerDialog
             subDialogOpen = true;
             try
             {
-                var startM3u = !string.IsNullOrWhiteSpace(m3uBox.Text) && File.Exists(m3uBox.Text) ? m3uBox.Text : (File.Exists(AppPaths.PlaylistFile) ? AppPaths.PlaylistFile : AppPaths.DataDirectory);
+                var startM3u = !string.IsNullOrWhiteSpace(m3uText.Text) && File.Exists(m3uText.Text) ? m3uText.Text : (File.Exists(AppPaths.PlaylistFile) ? AppPaths.PlaylistFile : AppPaths.DataDirectory);
                 var picked = await AvaloniaFilePicker.PickFilePathAsync(m3uPickBtn, "Portal-Playlist wählen (*.m3u / *.m3u8)", startM3u, "*.m3u", "*.m3u8");
                 if (string.IsNullOrEmpty(picked)) return;
                 var parsed = Playlist.Parse(await File.ReadAllTextAsync(picked, System.Text.Encoding.UTF8));
                 if (parsed.Count == 0) { SetStatus("Ungültige oder leere M3U-Playlist.", error: true); return; }
-                m3uBox.Text = picked;
+                m3uText.Text = picked;
                 PersistCurrent($"Portal-Playlist \"{Path.GetFileName(picked)}\" ({parsed.Count} Einträge) gespeichert.");
             }
             finally { subDialogOpen = false; listBox.Focus(); }
         };
         var m3uClearBtn = MakeClearBtn(Loc.T("tip_clear_m3u"));
-        m3uClearBtn.Click += (_, _) => { if (current != null && !string.IsNullOrWhiteSpace(m3uBox.Text)) { m3uBox.Text = ""; PersistCurrent("Verwendet wieder die zentrale Playlist."); } };
+        m3uClearBtn.Click += (_, _) => { if (current != null && !string.IsNullOrWhiteSpace(m3uText.Text)) { m3uText.Text = ""; PersistCurrent("Verwendet wieder die zentrale Playlist."); } };
         var m3uRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,6,Auto,6,Auto") };
         Grid.SetColumn(m3uBox, 0); Grid.SetColumn(m3uPickBtn, 2); Grid.SetColumn(m3uClearBtn, 4);
         m3uRow.Children.Add(m3uBox); m3uRow.Children.Add(m3uPickBtn); m3uRow.Children.Add(m3uClearBtn);
@@ -125,16 +127,16 @@ public static class PortalManagerDialog
             subDialogOpen = true;
             try
             {
-                var startEpg = !string.IsNullOrWhiteSpace(epgBox.Text) && File.Exists(epgBox.Text) ? epgBox.Text : AppPaths.DataDirectory;
+                var startEpg = !string.IsNullOrWhiteSpace(epgText.Text) && File.Exists(epgText.Text) ? epgText.Text : AppPaths.DataDirectory;
                 var picked = await AvaloniaFilePicker.PickFilePathAsync(epgPickBtn, "XMLTV EPG-Datei wählen (*.xml / *.gz)", startEpg, "*.xml", "*.gz");
                 if (string.IsNullOrEmpty(picked)) return;
-                epgBox.Text = picked;
+                epgText.Text = picked;
                 PersistCurrent($"XMLTV-Quelle \"{Path.GetFileName(picked)}\" gespeichert.");
             }
             finally { subDialogOpen = false; listBox.Focus(); }
         };
         var epgClearBtn = MakeClearBtn("Portal-XMLTV entfernen");
-        epgClearBtn.Click += (_, _) => { if (current != null && !string.IsNullOrWhiteSpace(epgBox.Text)) { epgBox.Text = ""; PersistCurrent("Portal-XMLTV entfernt."); } };
+        epgClearBtn.Click += (_, _) => { if (current != null && !string.IsNullOrWhiteSpace(epgText.Text)) { epgText.Text = ""; PersistCurrent("Portal-XMLTV entfernt."); } };
         var epgRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,6,Auto,6,Auto") };
         Grid.SetColumn(epgBox, 0); Grid.SetColumn(epgPickBtn, 2); Grid.SetColumn(epgClearBtn, 4);
         epgRow.Children.Add(epgBox); epgRow.Children.Add(epgPickBtn); epgRow.Children.Add(epgClearBtn);
