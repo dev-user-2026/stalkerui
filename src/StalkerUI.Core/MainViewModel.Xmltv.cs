@@ -34,7 +34,7 @@ public sealed partial class MainViewModel
     public async Task UpdateXmltvAsync(bool manual)
     {
         if (_xmltvBusy) { if (manual) Notify(Loc.T("msg_epg_running")); return; }
-        if (_services.Count == 0) return;
+        if (_services.Count == 0) { if (manual) Notify(Loc.T("msg_not_connected")); return; }
 
         _xmltvBusy = true;
         _xmltvTriedAt = DateTime.Now;
@@ -42,7 +42,7 @@ public sealed partial class MainViewModel
         var ct = _xmltvCts.Token;
         try
         {
-            if (manual) Notify(Loc.T("msg_epg_updating"));
+            if (manual) { Notify(Loc.T("msg_epg_updating")); SetPhaseHint(Loc.T("msg_epg_updating")); }
 
             var targets = _services.Where(kv => kv.Key != AllRef).SelectMany(kv => kv.Value)
                 .Select(c => new EpgTarget(c.EpgKey, c.TvgId, ChannelKey.EpgName(c.Name)))
@@ -79,7 +79,7 @@ public sealed partial class MainViewModel
             AppLog.Write(ex);
             if (manual) Notify(Loc.T("msg_epg_failed"));
         }
-        finally { _xmltvBusy = false; }
+        finally { _xmltvBusy = false; if (manual) SetPhaseHint(""); }
     }
 
     /// <summary>Programmdaten der öffentlichen Quellen in alle Sender übernehmen und die Anzeige auffrischen.</summary>

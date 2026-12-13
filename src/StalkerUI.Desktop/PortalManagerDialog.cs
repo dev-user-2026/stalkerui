@@ -285,29 +285,46 @@ public static class PortalManagerDialog
                 tcs.TrySetResult();
             }
             chrome = MobileDialogs.BuildChrome(Loc.T("dlg_portals_title"), rootGrid, CloseInline, () => !subDialogOpen);
+            chrome.Focusable = true;
             if (chrome is Border { Child: Border card })
             {
+                card.Focusable = true;
                 card.MaxWidth = 960;
                 card.MaxHeight = 560;
             }
-            chrome.AddHandler(InputElement.KeyDownEvent, async (_, e) =>
+            EventHandler<KeyEventArgs>? hostKeyHandler = null;
+            void CloseInlineAll()
+            {
+                if (hostKeyHandler != null) overlayHost.RemoveHandler(InputElement.KeyDownEvent, hostKeyHandler);
+                CloseInline();
+            }
+            chrome = MobileDialogs.BuildChrome(Loc.T("dlg_portals_title"), rootGrid, CloseInlineAll, () => !subDialogOpen);
+            chrome.Focusable = true;
+            if (chrome is Border { Child: Border card2 })
+            {
+                card2.Focusable = true;
+                card2.MaxWidth = 960;
+                card2.MaxHeight = 560;
+            }
+            hostKeyHandler = async (_, e) =>
             {
                 if (subDialogOpen) return;
                 switch (e.Key)
                 {
-                    case Key.Escape: case Key.Back: e.Handled = true; CloseInline(); break;
+                    case Key.Escape: case Key.Back: e.Handled = true; CloseInlineAll(); break;
                     case Key.F1: case Key.I: e.Handled = true; await DoInfoAsync(); break;
                     case Key.F2: case Key.OemPlus: case Key.Add: e.Handled = true; await DoNewPortalAsync(); break;
                     case Key.F3: case Key.Delete: e.Handled = true; DoDeletePortal(); break;
-                    case Key.F4: e.Handled = true; CloseInline(); await vm.ActivatePortalAsync(current!); break;
+                    case Key.F4: if (connectBtn != null && connectBtn.IsEnabled && current != null) { e.Handled = true; var chosen = current; CloseInlineAll(); await vm.ActivatePortalAsync(chosen); } break;
                 }
-            }, RoutingStrategies.Tunnel, handledEventsToo: true);
+            };
+            overlayHost.AddHandler(InputElement.KeyDownEvent, hostKeyHandler, RoutingStrategies.Tunnel, handledEventsToo: true);
             connectBtn.Click += async (_, _) =>
             {
                 if (connectBtn == null || !connectBtn.IsEnabled || current == null || subDialogOpen) return;
                 connectBtn.IsEnabled = false;
                 var chosen = current;
-                CloseInline();
+                CloseInlineAll();
                 await vm.ActivatePortalAsync(chosen);
             };
             overlayHost.ShowInlineModal(chrome);
