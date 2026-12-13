@@ -10,8 +10,9 @@ namespace StalkerUI;
 
 public static class PortalManagerDialog
 {
-    public static Task ShowAsync(Window owner, MainViewModel vm, OverlayWindow? overlayHost = null)
+    public static async Task<bool> ShowAsync(Window owner, MainViewModel vm, OverlayWindow? overlayHost = null)
     {
+        bool connected = false;
         var portals = PortalStore.LoadAll(vm.Settings);
         PortalProfile? current = portals.FirstOrDefault(p =>
             p.PortalUrl.Trim().Equals(vm.Settings.PortalUrl.Trim(), StringComparison.OrdinalIgnoreCase)) ?? portals.FirstOrDefault();
@@ -228,7 +229,7 @@ public static class PortalManagerDialog
             if (connectBtn == null || !connectBtn.IsEnabled || current == null || subDialogOpen) return;
             connectBtn.IsEnabled = false;
             SetStatus($"Verbinde mit {current.Name} …");
-            var chosen = current; dlg.Close(); try { await vm.ActivatePortalAsync(chosen); }
+            connected = true; var chosen = current; dlg.Close(); try { await vm.ActivatePortalAsync(chosen); }
             catch (Exception ex) { SetStatus($"Fehler: {ex.Message}", error: true); UpdateButtonStates(); }
         }
 
@@ -323,17 +324,20 @@ public static class PortalManagerDialog
             {
                 if (connectBtn == null || !connectBtn.IsEnabled || current == null || subDialogOpen) return;
                 connectBtn.IsEnabled = false;
+                connected = true;
                 var chosen = current;
                 CloseInlineAll();
                 await vm.ActivatePortalAsync(chosen);
             };
             overlayHost.ShowInlineModal(chrome);
             Dispatcher.UIThread.Post(() => { if (listBox.Items.Count > 0) { listBox.Focus(); listBox.ContainerFromIndex(Math.Max(0, listBox.SelectedIndex))?.Focus(); } else chrome.Focus(); }, DispatcherPriority.Input);
-            return tcs.Task;
+            await tcs.Task;
+            return connected;
         }
 
         DialogChrome.Apply(dlg, Loc.T("dlg_portals_title"), rootGrid);
         dlg.Opened += (_, _) => { dlg.Activate(); dlg.Focus(); Dispatcher.UIThread.Post(() => { if (listBox.Items.Count > 0) { listBox.Focus(); if (listBox.SelectedIndex >= 0) listBox.ContainerFromIndex(listBox.SelectedIndex)?.Focus(); } else dlg.Focus(); }, DispatcherPriority.Input); };
-        return dlg.ShowDialog(owner);
+        await dlg.ShowDialog(owner);
+        return connected;
     }
 }

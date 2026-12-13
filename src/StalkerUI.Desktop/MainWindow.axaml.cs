@@ -222,11 +222,10 @@ public partial class MainWindow : Window
         _vm.RemoteLearnRequested += () => _ = RunModalWithOverlayAsync(() => RemoteLearnDialog.ShowAsync(this), reopenMenu: true);
         _vm.PortalManagerRequested += () =>
         {
-            var prevUrl = _vm.Settings.PortalUrl;
             _ = RunModalWithOverlayAsync(async () =>
             {
-                await PortalManagerDialog.ShowAsync(this, _vm);
-                if (_vm.Settings.PortalUrl == prevUrl) _vm.ReopenMainMenu();
+                if (!await PortalManagerDialog.ShowAsync(this, _vm))
+                    _vm.ReopenMainMenu();
             }, reopenMenu: false);
         };
         _vm.ConnectionDialogRequested += async settings =>
