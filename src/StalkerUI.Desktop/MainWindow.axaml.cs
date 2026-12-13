@@ -225,7 +225,9 @@ public partial class MainWindow : Window
             _ = RunModalWithOverlayAsync(async () =>
             {
                 if (!await PortalManagerDialog.ShowAsync(this, _vm))
-                    _vm.ReopenMainMenu();
+                {
+                    Dispatcher.UIThread.Post(() => _vm.ReopenMainMenu(), DispatcherPriority.Background);
+                }
             }, reopenMenu: false);
         };
         _vm.ConnectionDialogRequested += async settings =>
