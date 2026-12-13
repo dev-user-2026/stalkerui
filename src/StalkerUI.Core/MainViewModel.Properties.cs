@@ -246,11 +246,11 @@ public sealed partial class MainViewModel
     {
         get
         {
-            var world = _satMode ? "Sat-Bouquets" : ActivePortalDisplayName;
             var coreName = _favMoveMode ? Loc.T("fav_move_mode")
-                : _pickerActive ? $"{world}  ⇄"
-                : _allMode ? $"{world} · {Loc.T("bouquet_all")}"
-                : _bouquets.Count > 0 ? $"{world} · {_bouquets[_bouquet].Name}" : world;
+                : _pickerActive ? (_satMode ? "Sat-Bouquets" : Loc.T("bouquet_picker_title"))
+                : _allMode ? Loc.T("bouquet_all")
+                : _bouquets.Count > 0 ? _bouquets[_bouquet].Name
+                : (_satMode ? "Sat-Bouquets" : Loc.T("bouquet_picker_title"));
             return coreName + (_channelFilter.Length > 0 ? $"  [{_channelFilter}]" : "");
         }
     }
