@@ -31,6 +31,7 @@ public sealed class ConnectionSettings
     public bool WindowMaximized { get; set; }
     public bool WindowFullScreen { get; set; }
     public string LastPortalDir { get; set; } = "";
+    public string LastPlaylistDir { get; set; } = "";
 
     [JsonIgnore] public bool IsConfigured => !string.IsNullOrWhiteSpace(PortalUrl);
 

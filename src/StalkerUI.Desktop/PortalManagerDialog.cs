@@ -104,18 +104,21 @@ public static class PortalManagerDialog
             subDialogOpen = true;
             try
             {
-                var startM3u = !string.IsNullOrWhiteSpace(m3uText.Text) && File.Exists(m3uText.Text) ? m3uText.Text : (File.Exists(AppPaths.PlaylistFile) ? AppPaths.PlaylistFile : AppPaths.DataDirectory);
+                var startM3u = !string.IsNullOrWhiteSpace(m3uText.Text) && File.Exists(m3uText.Text) ? m3uText.Text
+                    : (!string.IsNullOrWhiteSpace(vm.Settings.LastPlaylistDir) && Directory.Exists(vm.Settings.LastPlaylistDir) ? vm.Settings.LastPlaylistDir : AppPaths.DataDirectory);
                 var picked = await AvaloniaFilePicker.PickFilePathAsync(m3uPickBtn, "Portal-Playlist wählen (*.m3u / *.m3u8)", startM3u, "*.m3u", "*.m3u8");
                 if (string.IsNullOrEmpty(picked)) return;
                 var parsed = Playlist.Parse(await File.ReadAllTextAsync(picked, System.Text.Encoding.UTF8));
                 if (parsed.Count == 0) { SetStatus("Ungültige oder leere M3U-Playlist.", error: true); return; }
+                var m3uDir = Path.GetDirectoryName(picked);
+                if (!string.IsNullOrEmpty(m3uDir) && vm.Settings.LastPlaylistDir != m3uDir) { vm.Settings.LastPlaylistDir = m3uDir; vm.Settings.Save(); }
                 m3uText.Text = picked;
                 PersistCurrent($"Portal-Playlist \"{Path.GetFileName(picked)}\" ({parsed.Count} Einträge) gespeichert.");
             }
             finally { subDialogOpen = false; listBox.Focus(); }
         };
         var m3uClearBtn = MakeClearBtn(Loc.T("tip_clear_m3u"));
-        m3uClearBtn.Click += (_, _) => { if (current != null && !string.IsNullOrWhiteSpace(m3uText.Text)) { m3uText.Text = ""; PersistCurrent("Verwendet wieder die zentrale Playlist."); } };
+        m3uClearBtn.Click += (_, _) => { if (current != null && !string.IsNullOrWhiteSpace(m3uText.Text)) { m3uText.Text = ""; PersistCurrent("Playlist entfernt (Portal-Genres werden verwendet)."); } };
         var m3uRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,6,Auto,6,Auto") };
         Grid.SetColumn(m3uBox, 0); Grid.SetColumn(m3uPickBtn, 2); Grid.SetColumn(m3uClearBtn, 4);
         m3uRow.Children.Add(m3uBox); m3uRow.Children.Add(m3uPickBtn); m3uRow.Children.Add(m3uClearBtn);

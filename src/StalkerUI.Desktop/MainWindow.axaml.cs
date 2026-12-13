@@ -214,16 +214,6 @@ public partial class MainWindow : Window
                 if (_overlay != null && _overlay.IsVisible) { SyncOverlay(force: true); _overlay.Activate(); }
             }
         };
-        _vm.CentralPlaylistRequested += () => _ = RunModalWithOverlayAsync(async () =>
-        {
-            var p = await AvaloniaFilePicker.PickFilePathAsync(this, Loc.T("dlg_central_m3u"), File.Exists(AppPaths.PlaylistFile) ? AppPaths.PlaylistFile : AppPaths.DataDirectory, "*.m3u", "*.m3u8");
-            if (!string.IsNullOrEmpty(p) && Playlist.Parse(File.ReadAllText(p)).Count > 0)
-            {
-                Directory.CreateDirectory(AppPaths.DataDirectory);
-                File.Copy(p, AppPaths.PlaylistFile, true);
-                await _vm.ReloadChannelListsAsync();
-            }
-        }, reopenMenu: true);
         _vm.AddLanguageRequested += () => _ = RunModalWithOverlayAsync(async () =>
         {
             var lang = await LanguageAddDialog.ShowAsync(this);

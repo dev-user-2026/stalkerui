@@ -78,7 +78,6 @@ public sealed partial class MainViewModel
         {
             new Row { Left = "1", Title = Loc.T("menu_settings"), Right = "\u203A", Action = () => PushMenu("menu_settings", SettingsRows) },
             new Row { Left = "2", Title = Loc.T("menu_portals"), Right = $"{activeName} ›", Action = () => { SaveMenuSelection(); CloseMenu(); PortalManagerRequested?.Invoke(); } },
-            new Row { Left = "3", Title = Loc.T("menu_central_playlist"), Right = File.Exists(AppPaths.PlaylistFile) ? Loc.T("fmt_entries", Playlist.Parse(File.ReadAllText(AppPaths.PlaylistFile)).Count) + " ›" : "Keine ›", Action = () => { SaveMenuSelection(); CloseMenu(); CentralPlaylistRequested?.Invoke(); } },
             new Row { Left = "4", Title = Loc.T("menu_update_all_epg"), Action = () => { CloseMenu(); _ = UpdateAllPortalsEpgAsync(); } },
             new Row { Left = "5", Title = Loc.T("menu_restart_playback"), Action = () => { CloseMenu(); RestartPlayback(); } },
             new Row

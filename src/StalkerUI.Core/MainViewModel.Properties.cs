@@ -6,7 +6,6 @@ public sealed partial class MainViewModel
 {
     string _channelFilter = "";
     public string ChannelFilter { get => _channelFilter; set { if (Set(ref _channelFilter, value ?? "")) { Raise(nameof(BouquetName)); _ = ReloadListAsync(null, 0, false); } } }
-    public event Action? CentralPlaylistRequested;
     public event Func<Func<Task>, Task>? MergeModalWorkRequested;
     public TaskCompletionSource? MergeCompletedTcs;
     bool _mergeProgressVisible;

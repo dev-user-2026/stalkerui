@@ -77,15 +77,12 @@ public static class PortalStore
         try
         {
             var s = ConnectionSettings.Load();
-            var all = LoadAll(s);
-            var active = all.FirstOrDefault(p => p.PortalUrl.Trim().TrimEnd('/').Equals(s.PortalUrl.Trim().TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
+            var active = GetActivePortal(s);
             if (active != null && !string.IsNullOrWhiteSpace(active.PlaylistPath) && File.Exists(active.PlaylistPath))
                 return active.PlaylistPath;
-            if (all.Count > 1 && active != null && !ReferenceEquals(active, all[0]))
-                return "";
         }
         catch { }
-        return AppPaths.PlaylistFile;
+        return "";
     }
     public static void ApplyToProviderFile(PortalProfile p)
     {

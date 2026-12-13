@@ -214,28 +214,6 @@ public sealed class MobileMainView : UserControl
         _vm.PortalManagerRequested += () =>
             ShowMobileModal(MobileDialogs.CreatePortalManagerOverlay(_vm, () => CloseMobileModal(reopenMenu: true)));
         _vm.PortalSwitchDialogRequested += () => ShowMobileModal(MobileDialogs.CreatePortalSwitchOverlay(_vm, () => CloseMobileModal(reopenMenu: false)));
-        _vm.CentralPlaylistRequested += async () =>
-        {
-            _vm.ModalDialogOpen = true;
-            try
-            {
-                var initial = File.Exists(AppPaths.PlaylistFile) ? AppPaths.PlaylistFile : AppPaths.DataDirectory;
-                var p = await AvaloniaFilePicker.PickFilePathAsync(this, Loc.T("dlg_central_m3u"), initial, "*.m3u", "*.m3u8");
-                if (!string.IsNullOrEmpty(p) && Playlist.Parse(File.ReadAllText(p)).Count > 0)
-                {
-                    Directory.CreateDirectory(AppPaths.DataDirectory);
-                    File.Copy(p, AppPaths.PlaylistFile, true);
-                    await _vm.ReloadChannelListsAsync();
-                }
-            }
-            catch (Exception ex) { AppLog.Write(ex); }
-            finally
-            {
-                _vm.ModalDialogOpen = false;
-                Focus();
-                _vm.ReopenMainMenu();
-            }
-        };
         _vm.RemoteLearnRequested += async () => { _vm.ModalDialogOpen = true; try { await RemoteLearnDialog.ShowAsync(this); } catch (Exception ex) { AppLog.Write(ex); } finally { _vm.ModalDialogOpen = false; Focus(); _vm.ReopenMainMenu(); } };
         _vm.AddLanguageRequested += async () =>
         {

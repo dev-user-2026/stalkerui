@@ -9,6 +9,7 @@ public partial class ConnectionView : UserControl
 {
     readonly ConnectionSettings _settings;
     List<MacEntry> _macs = new();
+    string _pickedPlaylistPath = "";
 
     /// <summary>Ergebnis: die neuen Einstellungen oder <c>null</c> bei Abbruch.</summary>
     public event Action<ConnectionSettings?>? Finished;
@@ -80,14 +81,19 @@ public partial class ConnectionView : UserControl
     {
         try
         {
-            var text = await PickTextAsync(Loc.T("conn_pick_playlist"), "*.m3u", "*.m3u8");
-            if (text == null) return;
-            if (Playlist.Parse(text).Count == 0) { ShowError(Loc.T("conn_err_playlist")); return; }
+            var initDir = !string.IsNullOrWhiteSpace(_settings.LastPlaylistDir) && Directory.Exists(_settings.LastPlaylistDir) ? _settings.LastPlaylistDir : null;
+            var path = await AvaloniaFilePicker.PickFilePathAsync(this, Loc.T("conn_pick_playlist"), initDir, "*.m3u", "*.m3u8");
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
+            var text = await File.ReadAllTextAsync(path, System.Text.Encoding.UTF8);
+            var parsed = Playlist.Parse(text);
+            if (parsed.Count == 0) { ShowError(Loc.T("conn_err_playlist")); return; }
 
-            Directory.CreateDirectory(AppPaths.DataDirectory);
-            File.WriteAllText(AppPaths.PlaylistFile, text);     // geänderte Datei macht die Senderlisten-Kopie ungültig
+            _pickedPlaylistPath = path;
+            var dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir)) _settings.LastPlaylistDir = dir;
+            var (entries, groups) = Playlist.Count(parsed);
+            PlaylistInfo.Text = Loc.T("conn_playlist_info", entries, groups);
             ErrorText.IsVisible = false;
-            RefreshFileInfo();
         }
         catch (Exception ex) { AppLog.Write(ex); ShowError(ex.Message); }
     }
@@ -104,6 +110,13 @@ public partial class ConnectionView : UserControl
         int sel = MacBox.SelectedIndex;
         _settings.PortalUrl = portal;
         _settings.Mac = sel > 0 && sel - 1 < _macs.Count ? _macs[sel - 1].Mac : "";
+        var portals = PortalStore.LoadAll(_settings);
+        var active = portals.FirstOrDefault(p => p.PortalUrl.Trim().TrimEnd('/').Equals(portal, StringComparison.OrdinalIgnoreCase));
+        if (active != null && !string.IsNullOrEmpty(_pickedPlaylistPath))
+        {
+            active.PlaylistPath = _pickedPlaylistPath;
+            PortalStore.SaveAll(portals);
+        }
         Finished?.Invoke(_settings);
     }
 
