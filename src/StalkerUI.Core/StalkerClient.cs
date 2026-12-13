@@ -23,7 +23,7 @@ public sealed class StalkerLinkException(string message) : Exception(message);
 /// </summary>
 public sealed class StalkerClient : IDisposable
 {
-    const string UserAgent = "Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 (KHTML, like Gecko) MAG250 stbapp ver: 2 rev: 250 Safari/533.3";
+    const string UserAgent = "Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 (KHTML, like Gecko) MAG200 stbapp ver: 2 rev: 250 Safari/533.3";
     public const string StreamUserAgent = "Lavf/58.76.100";
 
     static readonly HttpClient SharedHttp = new(new SocketsHttpHandler { UseCookies = false, AutomaticDecompression = DecompressionMethods.All, MaxConnectionsPerServer = 16, PooledConnectionLifetime = TimeSpan.FromMinutes(2) }) { Timeout = Timeout.InfiniteTimeSpan };
@@ -102,8 +102,6 @@ public sealed class StalkerClient : IDisposable
                 sw.Stop();
                 log?.Invoke($"[CONNECT {i + 1:D3}/{limit:D3}] {entry.Mac} | Dauer: {sw.Elapsed.TotalSeconds:F2}s | ABGELEHNT ({ex.GetBaseException().Message})");
                 last = ex;
-                if (ex is TimeoutException or HttpRequestException && ex is not StalkerAuthException && _loadUrl.Length == 0 && i >= 2)
-                    throw new InvalidOperationException(Loc.T("err_handshake").Replace(" (Adresse prüfen)", "") + $" ({ex.GetBaseException().Message})", ex);
             }
         }
         throw new InvalidOperationException(Loc.T("err_no_mac", tries, last?.GetBaseException().Message ?? "–"), last);
@@ -141,11 +139,13 @@ public sealed class StalkerClient : IDisposable
         JsonElement? hs = null;
         Exception? lastError = null;
         var urls = _loadUrl.Length > 0 ? new[] { _loadUrl } : _loadCandidates;
-        foreach (var url in urls)
+        for (int uIdx = 0; uIdx < urls.Length; uIdx++)
         {
+            var url = urls[uIdx];
             try
             {
-                var root = await RequestAsync(url, "stb", "handshake", "&token=", authorize: false, fast && _loadUrl.Length > 0 ? TimeSpan.FromMilliseconds(2500) : TimeSpan.FromSeconds(5));
+                var to = _loadUrl.Length > 0 ? TimeSpan.FromMilliseconds(2500) : (uIdx == 0 ? TimeSpan.FromSeconds(6) : TimeSpan.FromMilliseconds(2000));
+                var root = await RequestAsync(url, "stb", "handshake", "", authorize: false, to);
                 if (root.ValueKind == JsonValueKind.Object)
                 {
                     _loadUrl = url;
@@ -158,18 +158,11 @@ public sealed class StalkerClient : IDisposable
         if (hs == null) throw lastError ?? new StalkerAuthException(Loc.T("err_handshake"));
 
         _token = Str(hs.Value, "token");
-        var random = Str(hs.Value, "random");
 
-        // 2. Profil (STB-Kennung); eine abgelehnte MAC liefert hier keinen Datensatz
-        var sn = Hex(MD5.HashData(Encoding.ASCII.GetBytes(mac)))[..13];
-        var deviceId = Hex(SHA256.HashData(Encoding.ASCII.GetBytes(mac)));
-        var hw2 = Hex(SHA1.HashData(Encoding.ASCII.GetBytes(sn + mac))).ToLowerInvariant();
-        var metrics = Uri.EscapeDataString($"{{\"mac\":\"{mac}\",\"sn\":\"{sn}\",\"type\":\"STB\",\"model\":\"MAG250\",\"uid\":\"\",\"random\":\"{random}\"}}");
-        var ver = Uri.EscapeDataString("ImageDescription: 0.2.18-r14-pub-250; ImageDate: Fri Jan 15 15:20:44 EET 2016; PORTAL version: 5.6.1; API Version: JS API version: 328; STB API version: 134; Player Engine version: 0x566");
+        // 2. Profil bestätigen
         var profile = await GetAsync("stb", "get_profile",
-            $"&hd=1&ver={ver}&num_banks=2&sn={sn}&stb_type=MAG250&client_type=STB&image_version=218&video_out=hdmi" +
-            $"&device_id={deviceId}&device_id2={deviceId}&signature=&auth_second_step=1&hw_version=1.7-BD-00&not_valid_token=0" +
-            $"&metrics={metrics}&hw_version_2={hw2}&api_signature=262&prehash=&timestamp={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}", fast ? TimeSpan.FromMilliseconds(1500) : TimeSpan.FromSeconds(8));
+            "&auth_second_step=1&hw_version_2=1635b1c3e68859923ab3bb72192e089f66e7dd9e",
+            fast ? TimeSpan.FromMilliseconds(2500) : TimeSpan.FromSeconds(8));
         if (profile.ValueKind is JsonValueKind.False or JsonValueKind.Null or JsonValueKind.Undefined)
             throw new StalkerAuthException(Loc.T("err_mac_rejected"));
 
@@ -191,16 +184,19 @@ public sealed class StalkerClient : IDisposable
 
     // ───────────── HTTP ─────────────
 
-    async Task<JsonElement> RequestAsync(string loadUrl, string type, string action, string extra, bool authorize, TimeSpan timeout)
+    async Task<JsonElement> RequestAsync(string loadUrl, string type, string action, string extra, bool authorize, TimeSpan timeout, bool usePost = false, string? referer = null)
     {
-        var url = $"{loadUrl}?type={type}&action={action}{extra}&JsHttpRequest=1-xml";
-        PortalLog.Write(_origin, $"GET [{Mac}] {url}");
-        using var req = new HttpRequestMessage(HttpMethod.Get, url);
+        var query = $"type={type}&action={action}{extra}&JsHttpRequest=1-xml";
+        var url = usePost ? loadUrl : $"{loadUrl}?{query}";
+        PortalLog.Write(_origin, $"{(usePost ? "POST" : "GET")} [{Mac}] {url}{(usePost ? " -> " + query : "")}");
+        using var req = new HttpRequestMessage(usePost ? HttpMethod.Post : HttpMethod.Get, url);
+        if (usePost)
+            req.Content = new StringContent(query, Encoding.UTF8, "application/x-www-form-urlencoded");
         req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
         req.Headers.TryAddWithoutValidation("X-User-Agent", "Model: MAG250; Link: WiFi");
         req.Headers.TryAddWithoutValidation("Accept", "*/*");
-        req.Headers.TryAddWithoutValidation("Cookie", $"mac={Uri.EscapeDataString(Mac)}; stb_lang=en; timezone=Europe/Berlin");
-        req.Headers.TryAddWithoutValidation("Referer", _origin + "/c/");
+        req.Headers.TryAddWithoutValidation("Cookie", $"mac={Uri.EscapeDataString(Mac)}; stb_lang=en; timezone=Europe/Amsterdam;");
+        if (!string.IsNullOrEmpty(referer)) req.Headers.TryAddWithoutValidation("Referer", referer);
         if (authorize && _token.Length > 0) req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
 
         using var cts = new CancellationTokenSource(timeout);
@@ -410,8 +406,10 @@ public sealed class StalkerClient : IDisposable
     /// <summary>Löst ein cmd in die tatsächliche Stream-Adresse auf (create_link). <c>null</c>, wenn das Portal keine brauchbare Adresse liefert.</summary>
     public async Task<string?> CreateLinkAsync(string cmd)
     {
-        var js = await GetAsync("itv", "create_link",
-            $"&cmd={Uri.EscapeDataString(cmd)}&series=&forced_storage=undefined&disable_ad=0&download=0&force_ch_link_check=0");
+        var root = await RequestAsync(_loadUrl, "itv", "create_link",
+            $"&cmd={Uri.EscapeDataString(cmd)}&series=0&forced_storage=0&disable_ad=0&download=0&force_ch_link_check=0",
+            authorize: true, TimeSpan.FromSeconds(15), usePost: true, referer: _origin + "/c/index.html");
+        var js = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("js", out var j) ? j : default;
         if (js.ValueKind != JsonValueKind.Object)
         {
             AppLog.Write($"create_link \"{cmd}\": unerwartete Antwort: {Raw(js)}");
@@ -447,9 +445,9 @@ public sealed class StalkerClient : IDisposable
 
     // ───────────── EPG ─────────────
 
-    public async Task<List<EpgEvent>> GetShortEpgAsync(string channelId, int size = 14)
+    public async Task<List<EpgEvent>> GetShortEpgAsync(string channelId, int size = 20)
     {
-        var js = await GetAsync("itv", "get_short_epg", $"&ch_id={Uri.EscapeDataString(channelId)}&size={size}");
+        var js = await GetAsync("itv", "get_short_epg", $"&ch_id={Uri.EscapeDataString(channelId)}&count={size}&size={size}");
         return ParseEvents(js).OrderBy(e => e.Start).ToList();
     }
 
