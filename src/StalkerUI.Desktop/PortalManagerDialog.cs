@@ -158,10 +158,10 @@ public static class PortalManagerDialog
             subDialogOpen = true;
             try
             {
-                var infoWin = new Window { Title = Loc.T("dlg_portal_info"), Width = 520, Height = 320, CanResize = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White };
-                var ok = new Button { Content = "OK", Width = 90, HorizontalAlignment = HorizontalAlignment.Right };
+                var infoWin = new Window { Title = Loc.T("dlg_portal_info"), Width = 460, SizeToContent = SizeToContent.Height, CanResize = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White };
+                var ok = new Button { Content = "OK", MinWidth = 90, Padding = new Thickness(16, 6), HorizontalAlignment = HorizontalAlignment.Right, HorizontalContentAlignment = HorizontalAlignment.Center };
                 ok.Click += (_, _) => infoWin.Close();
-                DialogChrome.Apply(infoWin, Loc.T("dlg_portal_info"), new StackPanel { Margin = new Thickness(16), Spacing = 12, Children = { new TextBlock { Text = vm.GetPortalInfoSummary(), TextWrapping = TextWrapping.Wrap, FontSize = 14 }, ok } });
+                DialogChrome.Apply(infoWin, Loc.T("dlg_portal_info"), new StackPanel { Margin = new Thickness(16, 14), Spacing = 12, Children = { new TextBlock { Text = vm.GetPortalInfoSummary(), TextWrapping = TextWrapping.Wrap, FontSize = 14 }, ok } });
                 if (dlg.Tag is Action<bool> b1) b1(false);
                 try { await infoWin.ShowDialog(dlg); } finally { if (dlg.Tag is Action<bool> b2) b2(true); }
             }
