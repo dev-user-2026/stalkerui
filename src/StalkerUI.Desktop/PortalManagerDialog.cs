@@ -19,7 +19,7 @@ public static class PortalManagerDialog
 
         var dlg = new Window
         {
-            Title = Loc.T("dlg_portals_title"), Width = 940, Height = 530, CanResize = false, ShowInTaskbar = false,
+            Title = Loc.T("dlg_portals_title"), Width = 940, Height = 475, CanResize = false, ShowInTaskbar = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = SolidColorBrush.Parse("#FF162036"), Foreground = Brushes.White
         };
 
@@ -38,7 +38,7 @@ public static class PortalManagerDialog
 
         var (nameBox, nameText) = MakeReadOnlyField(Loc.T("wm_portal_name"));
         var (urlBox, urlText) = MakeReadOnlyField(Loc.T("wm_portal_url"));
-        var (macsBox, macsText) = MakeReadOnlyField("MAC-Adresse(n) aus Portal-Datei", 95, multi: true);
+        var (macsBox, macsText) = MakeReadOnlyField("MAC-Adresse(n) aus Portal-Datei", 105, multi: true);
         var (m3uBox, m3uText) = MakeReadOnlyField(Loc.T("wm_portal_m3u"));
         var (epgBox, epgText) = MakeReadOnlyField(Loc.T("wm_portal_epg"));
 
@@ -52,7 +52,7 @@ public static class PortalManagerDialog
             HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
             Content = sortToggleText
         };
-        void UpdateSortToggleText(bool sort) => sortToggleText.Text = sort ? "‹  DE / AT / CH zuerst  ›" : "‹  Original (Receiver / Portal)  ›";
+        void UpdateSortToggleText(bool sort) => sortToggleText.Text = sort ? "‹ DE/AT/CH zuerst ›" : "‹ Original (Receiver) ›";
         void ToggleSortBouquets()
         {
             if (current == null || loadingFields) return;
@@ -282,18 +282,26 @@ public static class PortalManagerDialog
         var buttonBar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0), Children = { infoBtn, newBtn, delBtn, connectBtn } };
         DockPanel.SetDock(buttonBar, Dock.Bottom);
 
+        var topRow = new Grid { ColumnDefinitions = new ColumnDefinitions("2*,12,*"), RowDefinitions = new RowDefinitions("Auto,6,Auto") };
+        var lblName = new TextBlock { Text = Loc.T("lbl_portal_name"), FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0") };
+        var lblSort = new TextBlock { Text = "Bouquet-Reihenfolge:", FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0") };
+        Grid.SetRow(lblName, 0); Grid.SetColumn(lblName, 0);
+        Grid.SetRow(lblSort, 0); Grid.SetColumn(lblSort, 2);
+        Grid.SetRow(nameBox, 2); Grid.SetColumn(nameBox, 0);
+        Grid.SetRow(sortToggleBtn, 2); Grid.SetColumn(sortToggleBtn, 2);
+        topRow.Children.AddRange(new Control[] { lblName, lblSort, nameBox, sortToggleBtn });
+
         var fieldsStack = new StackPanel { Spacing = 6, Children = {
-            new TextBlock { Text = Loc.T("lbl_portal_name"), FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0") }, nameBox,
+            topRow,
             new TextBlock { Text = Loc.T("lbl_portal_url"), FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0") }, urlBox,
             new TextBlock { Text = Loc.T("lbl_portal_macs"), FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0") }, macsBox,
             new TextBlock { Text = Loc.T("lbl_portal_m3u"), FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0") }, m3uRow,
             new TextBlock { Text = Loc.T("lbl_portal_epg"), FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0") }, epgRow,
-            new TextBlock { Text = "Bouquet-Reihenfolge:", FontSize = 13, Foreground = SolidColorBrush.Parse("#FF9DB7E0") }, sortToggleBtn,
             statusLbl
         } };
 
         var form = new DockPanel { LastChildFill = true, Children = { buttonBar, fieldsStack } };
-        var rootGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("250,16,*"), Width = 900, Height = 495, Margin = new Thickness(16) };
+        var rootGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("250,16,*"), Width = 900, Height = 440, Margin = new Thickness(16) };
         Grid.SetColumn(listBox, 0); Grid.SetColumn(form, 2);
         rootGrid.Children.Add(listBox); rootGrid.Children.Add(form);
 
