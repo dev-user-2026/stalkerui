@@ -102,7 +102,7 @@ public sealed class StalkerClient : IDisposable
                 sw.Stop();
                 log?.Invoke($"[CONNECT {i + 1:D3}/{limit:D3}] {entry.Mac} | Dauer: {sw.Elapsed.TotalSeconds:F2}s | ABGELEHNT ({ex.GetBaseException().Message})");
                 last = ex;
-                if (ex is TimeoutException or HttpRequestException && ex is not StalkerAuthException)
+                if (ex is TimeoutException or HttpRequestException && ex is not StalkerAuthException && _loadUrl.Length == 0 && i >= 2)
                     throw new InvalidOperationException(Loc.T("err_handshake").Replace(" (Adresse prüfen)", "") + $" ({ex.GetBaseException().Message})", ex);
             }
         }
@@ -145,7 +145,7 @@ public sealed class StalkerClient : IDisposable
         {
             try
             {
-                var root = await RequestAsync(url, "stb", "handshake", "&token=", authorize: false, fast ? TimeSpan.FromMilliseconds(1500) : TimeSpan.FromSeconds(4));
+                var root = await RequestAsync(url, "stb", "handshake", "&token=", authorize: false, fast && _loadUrl.Length > 0 ? TimeSpan.FromMilliseconds(2500) : TimeSpan.FromSeconds(5));
                 if (root.ValueKind == JsonValueKind.Object)
                 {
                     _loadUrl = url;
