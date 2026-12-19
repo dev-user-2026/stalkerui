@@ -16,7 +16,7 @@ public sealed partial class MainViewModel
 
     static readonly (string From, string To)[] SatNameAliases =
     {
-        ("skyscifi", "syfy"), ("skyscifi", "syfy"), ("skyscifi", "syfy"), ("historychannel", "history"), ("thehistorychannel", "history"), ("deluxedancebykontor", "deluxedance"), ("jukebox", "jukeboxtv"), ("radiobremen", "radiobrementv"), ("puls4austria", "puls4"), ("servustvoesterreich", "servustv"), ("servustvdeutschland", "servustv"), ("srfzwei", "srf2"), ("srfeins", "srf1"), ("eurosport2international", "eurosport2"), ("hustlertvcz", "hustler"), ("hustlercz", "hustler"), ("hustlertv", "hustler"), ("sifi", "syfy"), ("scifi", "syfy"), ("rtlplus", "rtlup"),
+        ("skyscifi", "syfy"), ("skyscifi", "syfy"), ("skyscifi", "syfy"), ("historychannel", "history"), ("thehistorychannel", "history"), ("deluxedancebykontor", "deluxedance"), ("jukebox", "jukeboxtv"), ("radiobremen", "radiobrementv"), ("puls4austria", "puls4"), ("servustvoesterreich", "servustv"), ("servustvdeutschland", "servustv"), ("srfzweihd", "srf2"), ("srfzwei", "srf2"), ("sf2", "srf2"), ("srfeinshd", "srf1"), ("srfeins", "srf1"), ("sf1", "srf1"), ("eurosport2international", "eurosport2"), ("hustlertvcz", "hustler"), ("hustlercz", "hustler"), ("hustlertv", "hustler"), ("sifi", "syfy"), ("scifi", "syfy"), ("rtlplus", "rtlup"),
         ("skycinemaharrypotter", "skycinemafeelgood"), ("skyharrypotter", "skycinemafeelgood"),
         ("skycinemafeelgood", "skycinemafamily"), ("skycinemablockbuster", "skycinemahighlights"), ("skycinemahits", "skycinemahighlights"),
         ("skycinemabestof", "skycinemahighlights"), ("skycinemaspecial", "skycinemahighlights"),
@@ -189,7 +189,7 @@ public sealed partial class MainViewModel
                 if (FindStalkerMatches(raw, byKey, byRegionKey) != null) continue;
                 missingCount++;
                 var k = NormalizeSatKey(raw);
-                var hint = byKey.Keys.Where(c => k.Length >= 4 && (c.StartsWith(k, StringComparison.Ordinal) || k.StartsWith(c, StringComparison.Ordinal))).Select(c => byKey[c].First().CleanName).FirstOrDefault();
+                var hint = byKey.Keys.Where(c => k.Length >= 5 && c.Length >= 5 && (c.StartsWith(k, StringComparison.Ordinal) || k.StartsWith(c, StringComparison.Ordinal))).Select(c => byKey[c].First().CleanName).FirstOrDefault();
                 missing.Add(hint != null ? $"  - {raw}   (ähnlich in Stalker: {hint})" : $"  - {raw}");
             }
             if (missing.Count > 0) { lines.Add($"=== {sb.Name} ({missing.Count} nicht gefunden) ==="); lines.AddRange(missing); lines.Add(""); }
