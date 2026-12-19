@@ -16,6 +16,8 @@ public sealed record EpgTarget(string Key, string TvgId, string NameKey);
 /// <summary>Ergebnis eines Laufs: Programm je Sender-Schlüssel.</summary>
 public sealed class XmltvStore
 {
+    public const int CurrentVersion = 2;
+    public int Version { get; set; } = CurrentVersion;
     public DateTime SavedAt { get; set; }
     public int SourcesUsed { get; set; }
     public Dictionary<string, List<EpgEvent>> Events { get; set; } = new();
@@ -26,7 +28,9 @@ public sealed class XmltvStore
     {
         try
         {
-            return File.Exists(FilePath) ? JsonSerializer.Deserialize<XmltvStore>(File.ReadAllText(FilePath)) : null;
+            if (!File.Exists(FilePath)) return null;
+            var s = JsonSerializer.Deserialize<XmltvStore>(File.ReadAllText(FilePath));
+            return s != null && s.Version == CurrentVersion ? s : null;
         }
         catch (Exception ex) { AppLog.Write(ex); return null; }
     }

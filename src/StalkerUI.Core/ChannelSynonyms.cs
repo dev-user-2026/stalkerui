@@ -11,6 +11,7 @@ public static class ChannelSynonyms
         ["daserste"] = new[] { "Das Erste", "ARD", "ARD Das Erste" },
         ["sat1"] = new[] { "SAT.1", "Sat 1", "Sat Eins" },
         ["prosieben"] = new[] { "ProSieben", "Pro 7", "Pro7" },
+        ["rtl"] = new[] { "RTL", "RTL Television", "RTL Deutschland" },
         ["rtlzwei"] = new[] { "RTLZWEI", "RTL II", "RTL 2", "RTL2" },
         ["rtlup"] = new[] { "RTLup", "RTL Plus", "RTLplus" },
         ["kabeleins"] = new[] { "kabel eins", "Kabel 1", "Kabel1" },
