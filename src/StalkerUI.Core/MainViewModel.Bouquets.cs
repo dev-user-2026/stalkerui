@@ -9,8 +9,6 @@ public sealed partial class MainViewModel
     bool _pickerActive;
     Channel? _pickerReturn;        // Markierung der Kanalliste vor dem Öffnen (zum Wiederherstellen)
 
-    public event Action? PortalSwitchDialogRequested;
-
     public bool BouquetPickerActive => _pickerActive;
 
     /// <summary>F5 bzw. Klick auf den Kopf der Kanalliste: Liste aller Bouquets ein-/ausblenden.</summary>

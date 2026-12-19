@@ -213,7 +213,6 @@ public sealed class MobileMainView : UserControl
             ShowMobileModal(MobileDialogs.CreateSatImportOverlay(_vm, ShowMobileModal, () => CloseMobileModal(reopenMenu: true)));
         _vm.PortalManagerRequested += () =>
             ShowMobileModal(MobileDialogs.CreatePortalManagerOverlay(_vm, () => CloseMobileModal(reopenMenu: true)));
-        _vm.PortalSwitchDialogRequested += () => ShowMobileModal(MobileDialogs.CreatePortalSwitchOverlay(_vm, () => CloseMobileModal(reopenMenu: false)));
         _vm.RemoteLearnRequested += async () => { _vm.ModalDialogOpen = true; try { await RemoteLearnDialog.ShowAsync(this); } catch (Exception ex) { AppLog.Write(ex); } finally { _vm.ModalDialogOpen = false; Focus(); _vm.ReopenMainMenu(); } };
         _vm.GlobalPlaylistImportRequested += async () =>
         {
