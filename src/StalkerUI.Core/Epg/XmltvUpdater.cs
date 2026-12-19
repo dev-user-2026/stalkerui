@@ -16,7 +16,7 @@ public sealed record EpgTarget(string Key, string TvgId, string NameKey);
 /// <summary>Ergebnis eines Laufs: Programm je Sender-Schlüssel.</summary>
 public sealed class XmltvStore
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
     public int Version { get; set; } = CurrentVersion;
     public DateTime SavedAt { get; set; }
     public int SourcesUsed { get; set; }
@@ -248,7 +248,7 @@ public static class XmltvUpdater
                 if (stop < from || start > to) continue;
 
                 var title = el.Elements("title").Select(t => t.Value.Trim()).FirstOrDefault(t => t.Length > 0);
-                if (title == null) continue;
+                if (title == null || IsDummyTitle(title)) continue;
                 var sub = el.Elements("sub-title").Select(t => t.Value.Trim()).FirstOrDefault(t => t.Length > 0);
                 var desc = el.Elements("desc").Select(t => t.Value.Trim()).FirstOrDefault(t => t.Length > 0) ?? "";
                 if (sub != null) desc = desc.Length > 0 ? sub + "\r\n" + desc : sub;
@@ -273,6 +273,13 @@ public static class XmltvUpdater
         }
         return result;
     }
+
+    static bool IsDummyTitle(string title) =>
+        title.StartsWith("Xplore(lang=", StringComparison.OrdinalIgnoreCase) ||
+        title.Equals("No information", StringComparison.OrdinalIgnoreCase) ||
+        title.Equals("No data", StringComparison.OrdinalIgnoreCase) ||
+        title.Equals("Keine Information", StringComparison.OrdinalIgnoreCase) ||
+        title.Equals("Kein EPG", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>XMLTV-Zeit („20261121203000 +0100“) → lokale Zeit; ohne Zeitzonenangabe gilt UTC.</summary>
     static bool TryParseTime(string? s, out DateTime local)
