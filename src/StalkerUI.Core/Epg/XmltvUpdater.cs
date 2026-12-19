@@ -221,17 +221,13 @@ public static class XmltvUpdater
                 var id = (string?)el.Attribute("id") ?? "";
                 var keys = new List<string>();
                 if (ids.TryGetValue(id, out var byId)) keys.Add(byId);
-                // Präfix der Kanal-ID („prosieben.de“ → „prosieben“) und alle Anzeigenamen
                 var idName = ChannelKey.EpgName(id.Contains('.') ? id[..id.IndexOf('.')] : id);
-                var dnList = el.Elements("display-name").Select(dn => ChannelKey.EpgName(dn.Value)).Where(nk => nk.Length >= 3).ToList();
-                bool isSkyXml = idName.Contains("sky", StringComparison.OrdinalIgnoreCase) || dnList.Any(nk => nk.Contains("sky", StringComparison.OrdinalIgnoreCase));
+                var firstDn = el.Elements("display-name").Select(dn => ChannelKey.EpgName(dn.Value)).FirstOrDefault(nk => nk.Length >= 3);
+                bool isSkyXml = idName.Contains("sky", StringComparison.OrdinalIgnoreCase) || (firstDn != null && firstDn.Contains("sky", StringComparison.OrdinalIgnoreCase));
                 if (idName.Length >= 3 && names.TryGetValue(idName, out var byIdName))
                     keys.AddRange(isSkyXml ? byIdName.Where(k => k.Contains("sky", StringComparison.OrdinalIgnoreCase)) : byIdName.Where(k => !k.Contains("sky", StringComparison.OrdinalIgnoreCase)));
-                foreach (var nk in dnList)
-                {
-                    if (names.TryGetValue(nk, out var set))
-                        keys.AddRange(isSkyXml ? set.Where(k => k.Contains("sky", StringComparison.OrdinalIgnoreCase)) : set.Where(k => !k.Contains("sky", StringComparison.OrdinalIgnoreCase)));
-                }
+                if (keys.Count == 0 && firstDn != null && names.TryGetValue(firstDn, out var set))
+                    keys.AddRange(isSkyXml ? set.Where(k => k.Contains("sky", StringComparison.OrdinalIgnoreCase)) : set.Where(k => !k.Contains("sky", StringComparison.OrdinalIgnoreCase)));
                 keys = keys.Distinct().Where(k => !already.ContainsKey(k)).ToList();
                 if (id.Length > 0 && keys.Count > 0) map[id] = keys;
                 continue;
@@ -284,18 +280,15 @@ public static class XmltvUpdater
         digits = digits.PadRight(14, '0')[..14];
         if (!DateTime.TryParseExact(digits, "yyyyMMddHHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt)) return false;
 
+        var offset = TimeSpan.Zero;
         if (parts.Length > 1)
         {
             var o = parts[1].Trim();
             if (o.Length >= 5 && (o[0] == '+' || o[0] == '-')
                 && int.TryParse(o.AsSpan(1, 2), out var hh) && int.TryParse(o.AsSpan(3, 2), out var mm))
-            {
-                var offset = new TimeSpan(hh, mm, 0) * (o[0] == '-' ? -1 : 1);
-                local = DateTime.SpecifyKind(dt - offset, DateTimeKind.Utc).ToLocalTime();
-                return true;
-            }
+                offset = new TimeSpan(hh, mm, 0) * (o[0] == '-' ? -1 : 1);
         }
-        local = DateTime.SpecifyKind(dt, DateTimeKind.Local);
+        local = DateTime.SpecifyKind(dt - offset, DateTimeKind.Utc).ToLocalTime();
         return true;
     }
 }

@@ -42,7 +42,12 @@ public sealed partial class MainViewModel
         var ct = _xmltvCts.Token;
         try
         {
-            if (manual) { Notify(Loc.T("msg_epg_updating")); SetPhaseHint(Loc.T("msg_epg_updating")); }
+            if (manual)
+            {
+                Notify(Loc.T("msg_epg_updating"));
+                SetPhaseHint(Loc.T("msg_epg_updating"));
+                ClearAllEpgCaches();
+            }
 
             var targets = _services.Where(kv => kv.Key != AllRef).SelectMany(kv => kv.Value)
                 .Select(c => new EpgTarget(c.EpgKey, c.TvgId, ChannelKey.EpgName(c.Name)))
@@ -80,6 +85,30 @@ public sealed partial class MainViewModel
             if (manual) Notify(Loc.T("msg_epg_failed"));
         }
         finally { _xmltvBusy = false; if (manual) SetPhaseHint(""); }
+    }
+
+    public void ClearAllEpgCaches()
+    {
+        _xmltv = null;
+        _epgBulk = null;
+        _epgBulkAt = DateTime.MinValue;
+        try
+        {
+            if (Directory.Exists(AppPaths.CacheDirectory))
+            {
+                foreach (var f in Directory.GetFiles(AppPaths.CacheDirectory, "epg-*.json"))
+                    try { File.Delete(f); } catch { }
+            }
+        }
+        catch { }
+        foreach (var kv in _services)
+        {
+            foreach (var ch in kv.Value)
+            {
+                ch.Epg = new EpgData();
+            }
+        }
+        ChannelBuilder.LinkEpg(_services.Values.SelectMany(l => l));
     }
 
     /// <summary>Programmdaten der öffentlichen Quellen in alle Sender übernehmen und die Anzeige auffrischen.</summary>
