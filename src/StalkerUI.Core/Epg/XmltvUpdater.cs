@@ -284,15 +284,18 @@ public static class XmltvUpdater
         digits = digits.PadRight(14, '0')[..14];
         if (!DateTime.TryParseExact(digits, "yyyyMMddHHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt)) return false;
 
-        var offset = TimeSpan.Zero;
         if (parts.Length > 1)
         {
             var o = parts[1].Trim();
             if (o.Length >= 5 && (o[0] == '+' || o[0] == '-')
                 && int.TryParse(o.AsSpan(1, 2), out var hh) && int.TryParse(o.AsSpan(3, 2), out var mm))
-                offset = new TimeSpan(hh, mm, 0) * (o[0] == '-' ? -1 : 1);
+            {
+                var offset = new TimeSpan(hh, mm, 0) * (o[0] == '-' ? -1 : 1);
+                local = DateTime.SpecifyKind(dt - offset, DateTimeKind.Utc).ToLocalTime();
+                return true;
+            }
         }
-        local = DateTime.SpecifyKind(dt - offset, DateTimeKind.Utc).ToLocalTime();
+        local = DateTime.SpecifyKind(dt, DateTimeKind.Local);
         return true;
     }
 }

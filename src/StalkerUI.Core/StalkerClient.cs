@@ -479,10 +479,31 @@ public sealed class StalkerClient : IDisposable
 
             DateTime? start = null, end = null;
             long ts = (long)Num(e, "start_timestamp"), te = (long)Num(e, "stop_timestamp");
-            if (ts > 0) start = DateTimeOffset.FromUnixTimeSeconds(ts).LocalDateTime;
-            else if (TryTime(Str(e, "time"), out var s)) start = s;
-            if (te > 0) end = DateTimeOffset.FromUnixTimeSeconds(te).LocalDateTime;
-            else if (TryTime(Str(e, "time_to"), out var t)) end = t;
+            bool hasStrStart = TryTime(Str(e, "time"), out var sStr);
+            bool hasStrEnd = TryTime(Str(e, "time_to"), out var eStr);
+            if (ts > 0)
+            {
+                start = DateTimeOffset.FromUnixTimeSeconds(ts).LocalDateTime;
+                if (hasStrStart)
+                {
+                    var diffH = Math.Round((sStr - start.Value).TotalHours);
+                    if (Math.Abs(diffH) >= 1 && Math.Abs(diffH) <= 4 && Math.Abs((sStr - start.Value).TotalMinutes - diffH * 60) <= 5)
+                        start = sStr;
+                }
+            }
+            else if (hasStrStart) start = sStr;
+
+            if (te > 0)
+            {
+                end = DateTimeOffset.FromUnixTimeSeconds(te).LocalDateTime;
+                if (hasStrEnd)
+                {
+                    var diffH = Math.Round((eStr - end.Value).TotalHours);
+                    if (Math.Abs(diffH) >= 1 && Math.Abs(diffH) <= 4 && Math.Abs((eStr - end.Value).TotalMinutes - diffH * 60) <= 5)
+                        end = eStr;
+                }
+            }
+            else if (hasStrEnd) end = eStr;
             else if (start != null && Num(e, "duration") > 0) end = start.Value.AddSeconds(Num(e, "duration"));
             if (start == null || end == null || end <= start) continue;
 

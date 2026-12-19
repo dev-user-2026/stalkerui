@@ -70,10 +70,13 @@ public sealed partial class MainViewModel
 
     public async Task UpdateAllPortalsEpgAsync()
     {
+        _epgBulk = null;
+        _epgBulkAt = DateTime.MinValue;
         await UpdateXmltvAsync(manual: true);
         ApplyXmltvAll();
         ShareSiblingEpg();
         RefreshAllViewsAfterEpg();
+        StartBackgroundEpgPreload(forceRefresh: true);
     }
 
     public async Task ActivatePortalAsync(PortalProfile p)
