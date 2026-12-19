@@ -209,8 +209,18 @@ public sealed partial class MainViewModel
         _satBouquets = bouquets;
         int totalSat = imported.Sum(b => b.ChannelNames.Count);
         int matched = _satBouquets.Sum(b => _services.TryGetValue(b.Ref, out var l) ? l.Count : 0);
-        if (_satBouquets.Count > 0) { ApplyBouquetWorld(useSat: true); if (Mode == UiMode.ChannelList) await ReloadListAsync(Current, 0, refreshEpg: false); }
-        var summary = $"Fertig: {_satBouquets.Count} Bouquets ({matched}/{totalSat} zugeordnet, {LastMissingSatCount} fehlen)";
+        if (PortalStore.HasGlobalPlaylist())
+        {
+            PortalStore.SetPortalListMode(_settings, 2);
+            _satMode = false;
+            await ReloadChannelListsAsync(forceRebuild: true);
+        }
+        else if (_satBouquets.Count > 0)
+        {
+            ApplyBouquetWorld(useSat: true);
+            if (Mode == UiMode.ChannelList) await ReloadListAsync(Current, 0, refreshEpg: false);
+        }
+        var summary = $"Fertig: {imported.Count} Bouquets ({matched}/{totalSat} zugeordnet, {LastMissingSatCount} fehlen)";
         onProgress?.Invoke(summary); Notify(summary); return summary;
     }
 }

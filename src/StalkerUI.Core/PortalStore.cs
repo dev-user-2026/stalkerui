@@ -12,6 +12,7 @@ public sealed class PortalProfile
     public string EpgUrl { get; set; } = "";
     public string PlaylistPath { get; set; } = "";
     public bool SortBouquets { get; set; } = true;
+    public int ListMode { get; set; } = 0; // 0 = PortalGenres, 1 = PortalPlaylist, 2 = GlobalPlaylist
 }
 public static class PortalUrlHelper { public static bool IsLocalPortal(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.IsLoopback || System.Net.IPAddress.TryParse(u.Host, out var ip) && (ip.GetAddressBytes() is [10, ..] or [192, 168, ..] or [172, >= 16 and <= 31, ..])); }
 
@@ -19,6 +20,61 @@ public static class PortalStore
 {
     static string StorePath => Path.Combine(AppPaths.DataDirectory, "portals.json");
     static string PlaylistJsonPath(string portalId) => Path.Combine(AppPaths.CacheDirectory, $"playlist-{portalId}.json");
+    static string GlobalPlaylistJsonPath => Path.Combine(AppPaths.CacheDirectory, "global-playlist.json");
+
+    public static void SaveGlobalPlaylistEntries(IReadOnlyList<PlaylistEntry> entries)
+    {
+        Directory.CreateDirectory(AppPaths.CacheDirectory);
+        File.WriteAllText(GlobalPlaylistJsonPath, JsonSerializer.Serialize(entries), new UTF8Encoding(false));
+    }
+
+    public static List<PlaylistEntry> LoadGlobalPlaylistEntries()
+    {
+        try
+        {
+            if (File.Exists(GlobalPlaylistJsonPath))
+                return JsonSerializer.Deserialize<List<PlaylistEntry>>(File.ReadAllText(GlobalPlaylistJsonPath, Encoding.UTF8)) ?? new List<PlaylistEntry>();
+        }
+        catch { }
+        return new List<PlaylistEntry>();
+    }
+
+    public static bool HasGlobalPlaylist() => LoadGlobalPlaylistEntries().Count > 0;
+    public static bool HasPortalPlaylist(PortalProfile? p) => p != null && LoadOwnPortalPlaylistEntries(p).Count > 0;
+
+    public static List<PlaylistEntry> LoadOwnPortalPlaylistEntries(PortalProfile active)
+    {
+        try
+        {
+            if (File.Exists(PlaylistJsonPath(active.Id)))
+                return JsonSerializer.Deserialize<List<PlaylistEntry>>(File.ReadAllText(PlaylistJsonPath(active.Id), Encoding.UTF8)) ?? new List<PlaylistEntry>();
+        }
+        catch { }
+        if (!string.IsNullOrWhiteSpace(active.PlaylistPath) && File.Exists(active.PlaylistPath))
+        {
+            var parsed = Playlist.Parse(File.ReadAllText(active.PlaylistPath, Encoding.UTF8));
+            if (parsed.Count > 0) SavePlaylistEntries(active.Id, parsed);
+            return parsed;
+        }
+        return new List<PlaylistEntry>();
+    }
+
+    public static int ResolveEffectiveListMode(PortalProfile? active)
+    {
+        if (active == null) return HasGlobalPlaylist() ? 2 : 0;
+        if (active.ListMode == 1 && HasPortalPlaylist(active)) return 1;
+        if (active.ListMode == 2 && HasGlobalPlaylist()) return 2;
+        return 0;
+    }
+
+    public static void SetPortalListMode(ConnectionSettings s, int mode)
+    {
+        var portals = LoadAll(s);
+        var active = portals.FirstOrDefault(p => p.PortalUrl.Trim().TrimEnd('/').Equals(s.PortalUrl.Trim().TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
+        if (active == null) return;
+        active.ListMode = mode;
+        SaveAll(portals);
+    }
 
     public static List<PortalProfile> LoadAll(ConnectionSettings currentSettings)
     {
@@ -82,34 +138,32 @@ public static class PortalStore
     public static List<PlaylistEntry> LoadPlaylistEntries(ConnectionSettings s)
     {
         var active = GetActivePortal(s);
-        if (active == null) return new List<PlaylistEntry>();
-        try
-        {
-            if (File.Exists(PlaylistJsonPath(active.Id)))
-                return JsonSerializer.Deserialize<List<PlaylistEntry>>(File.ReadAllText(PlaylistJsonPath(active.Id), Encoding.UTF8)) ?? new List<PlaylistEntry>();
-        }
-        catch { }
-        if (!string.IsNullOrWhiteSpace(active.PlaylistPath) && File.Exists(active.PlaylistPath))
-        {
-            var parsed = Playlist.Parse(File.ReadAllText(active.PlaylistPath, Encoding.UTF8));
-            if (parsed.Count > 0) SavePlaylistEntries(active.Id, parsed);
-            return parsed;
-        }
+        int mode = ResolveEffectiveListMode(active);
+        if (mode == 2) return LoadGlobalPlaylistEntries();
+        if (mode == 1 && active != null) return LoadOwnPortalPlaylistEntries(active);
         return new List<PlaylistEntry>();
     }
 
     public static string GetPlaylistSignature(ConnectionSettings s)
     {
         var active = GetActivePortal(s);
-        if (active == null) return "";
+        int mode = ResolveEffectiveListMode(active);
         try
         {
-            var fi = new FileInfo(PlaylistJsonPath(active.Id));
-            if (fi.Exists) return $"{fi.Length}-{fi.LastWriteTimeUtc.Ticks}";
-            if (!string.IsNullOrWhiteSpace(active.PlaylistPath) && File.Exists(active.PlaylistPath))
+            if (mode == 2)
             {
-                var orig = new FileInfo(active.PlaylistPath);
-                return $"{orig.Length}-{orig.LastWriteTimeUtc.Ticks}";
+                var gfi = new FileInfo(GlobalPlaylistJsonPath);
+                return gfi.Exists ? $"global-{gfi.Length}-{gfi.LastWriteTimeUtc.Ticks}" : "";
+            }
+            if (mode == 1 && active != null)
+            {
+                var fi = new FileInfo(PlaylistJsonPath(active.Id));
+                if (fi.Exists) return $"portal-{fi.Length}-{fi.LastWriteTimeUtc.Ticks}";
+                if (!string.IsNullOrWhiteSpace(active.PlaylistPath) && File.Exists(active.PlaylistPath))
+                {
+                    var orig = new FileInfo(active.PlaylistPath);
+                    return $"portal-{orig.Length}-{orig.LastWriteTimeUtc.Ticks}";
+                }
             }
         }
         catch { }

@@ -110,7 +110,7 @@ public sealed partial class MainViewModel
         if (PortalUrlHelper.IsLocalPortal(_settings.PortalUrl)) return;
         var now = DateTime.Now;
         var epg = c.Epg;
-        if (epg.Events.Count > 0 && !epg.FromXmltv && epg.Events.Any(e => e.End > now)) return;
+        if (epg.Events.Count > 0 && !epg.FromXmltv && epg.Events.Any(e => e.Start <= now && now < e.End)) return;
 
         if (_xmltv == null || !_xmltv.Events.TryGetValue(c.EpgKey, out var xs) || xs.Count == 0)
         {

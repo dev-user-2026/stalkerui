@@ -220,6 +220,19 @@ public partial class MainWindow : Window
             if (lang != null) { _vm.Settings.Language = lang.Iso2; _vm.Settings.Save(); Loc.SetLanguage(lang.Iso2); }
         }, reopenMenu: true);
         _vm.RemoteLearnRequested += () => _ = RunModalWithOverlayAsync(() => RemoteLearnDialog.ShowAsync(this), reopenMenu: true);
+        _vm.GlobalPlaylistImportRequested += () => _ = RunModalWithOverlayAsync(async () =>
+        {
+            var initDir = !string.IsNullOrWhiteSpace(_vm.Settings.LastPlaylistDir) && System.IO.Directory.Exists(_vm.Settings.LastPlaylistDir) ? _vm.Settings.LastPlaylistDir : null;
+            var picked = await AvaloniaFilePicker.PickFilePathAsync(this, Loc.T("dlg_central_m3u"), initDir, "*.m3u", "*.m3u8");
+            if (string.IsNullOrEmpty(picked) || !System.IO.File.Exists(picked)) return;
+            var entries = Playlist.Parse(await System.IO.File.ReadAllTextAsync(picked, System.Text.Encoding.UTF8));
+            if (entries.Count == 0) return;
+            var dir = System.IO.Path.GetDirectoryName(picked);
+            if (!string.IsNullOrEmpty(dir)) { _vm.Settings.LastPlaylistDir = dir; _vm.Settings.Save(); }
+            PortalStore.SaveGlobalPlaylistEntries(entries);
+            PortalStore.SetPortalListMode(_vm.Settings, 2);
+            await _vm.ReloadChannelListsAsync(forceRebuild: true);
+        }, reopenMenu: true);
         _vm.PortalManagerRequested += () =>
         {
             _ = RunModalWithOverlayAsync(async () =>

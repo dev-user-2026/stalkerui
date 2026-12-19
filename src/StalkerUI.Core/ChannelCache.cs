@@ -30,7 +30,7 @@ public sealed class ChannelCache
     {
         var (h, port) = s.PortalHost;
         var host = new string(h.Select(ch => char.IsLetterOrDigit(ch) || ch is '.' or '-' ? ch : '_').ToArray());
-        string mode = string.IsNullOrEmpty(Playlist.Signature()) ? "portal" : "playlist";
+        int m = PortalStore.ResolveEffectiveListMode(PortalStore.GetActivePortal(s)); string mode = m == 2 ? "globalpl" : (m == 1 ? "portalpl" : "portal");
         return Path.Combine(AppPaths.CacheDirectory, $"channels-{host}-{port}-{mode}.json");
     }
 

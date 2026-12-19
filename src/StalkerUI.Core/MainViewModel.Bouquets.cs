@@ -16,9 +16,35 @@ public sealed partial class MainViewModel
     /// <summary>F5 bzw. Klick auf den Kopf der Kanalliste: Liste aller Bouquets ein-/ausblenden.</summary>
     public void ToggleBouquetPicker()
     {
-        if (Mode != UiMode.ChannelList || _bouquets.Count == 0) return;
-        if (PortalStore.LoadAll(_settings).Count > 1 && PortalSwitchDialogRequested != null) { PortalSwitchDialogRequested.Invoke(); return; }
-        if (!_pickerActive) { OpenBouquetPicker(); return; } if (_satBouquets.Count > 0 && _stalkerBouquets.Count > 0) { ApplyBouquetWorld(useSat: !_satMode); OpenBouquetPicker(); } else CloseBouquetPicker();
+        if (Mode != UiMode.ChannelList || _favMoveMode) return;
+        _ = CycleListSourceModeAsync();
+    }
+
+    public async Task CycleListSourceModeAsync()
+    {
+        var active = PortalStore.GetActivePortal(_settings);
+        int cur = PortalStore.ResolveEffectiveListMode(active);
+        bool hasPortalPl = PortalStore.HasPortalPlaylist(active);
+        bool hasGlobalPl = PortalStore.HasGlobalPlaylist();
+
+        var available = new List<int> { 0 };
+        if (hasPortalPl) available.Add(1);
+        if (hasGlobalPl) available.Add(2);
+
+        if (available.Count <= 1)
+        {
+            Notify("Keine weitere Playlist (Portal / Global) vorhanden");
+            return;
+        }
+
+        int pos = available.IndexOf(cur);
+        int next = available[(pos + 1) % available.Count];
+        PortalStore.SetPortalListMode(_settings, next);
+        _satMode = false;
+
+        string label = next == 2 ? "Globale Playlist" : (next == 1 ? "Portal-Playlist" : "Portal-Genres");
+        Notify($"Quelle: {label}");
+        await ReloadChannelListsAsync(forceRebuild: false);
     }
 
     void OpenBouquetPicker()

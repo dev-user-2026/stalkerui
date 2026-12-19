@@ -334,10 +334,9 @@ public sealed partial class MainViewModel
     public void ColorKey(int n)
     {
         if (Mode != UiMode.ChannelList) return;
-        if (_favMoveMode || (_pickerActive && n != 5)) return;          // in der Bouquetliste nur F5
+        if (_favMoveMode || _pickerActive) return;
         switch (n)
         {
-            case 5: ToggleBouquetPicker(); break;     // F5: Bouquetliste
             case 1: if (AllMode) OpenChannelList(); else OpenChannelListAll(); break;   // Rot: Alle Kanäle <-> Bouquet-Liste
             case 2: _ = RefreshBouquetAsync(); break;                 // Grün: aktualisieren
             case 3:                                                   // Gelb: Sortierung

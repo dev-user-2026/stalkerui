@@ -99,6 +99,19 @@ public static class OpenAtvImporter
         }
 
         Save(result);
+        var globalEntries = new List<PlaylistEntry>();
+        int gIdx = 1;
+        foreach (var b in result)
+        {
+            if (IsFavoritesBouquetName(b.Name)) continue;
+            foreach (var chName in b.ChannelNames)
+            {
+                var key = $"sat_{gIdx++}_{ChannelKey.CleanKey(chName)}";
+                globalEntries.Add(new PlaylistEntry(chName, b.Name, $"http://127.0.0{key}", key, "", ""));
+            }
+        }
+        if (globalEntries.Count > 0)
+            PortalStore.SaveGlobalPlaylistEntries(globalEntries);
         return result;
     }
 }

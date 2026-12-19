@@ -181,7 +181,7 @@ public sealed partial class MainViewModel
             Raise(nameof(F1Text));
             RaiseFavMoveProps();
 
-            if (refreshEpg && _epgPreloadComplete)
+            if (refreshEpg)
             {
                 if (all) await LoadBulkEpgAllAsync();
                 else await LoadBulkEpgAsync(idx);

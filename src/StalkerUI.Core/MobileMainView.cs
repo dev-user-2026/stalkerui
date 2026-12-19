@@ -215,6 +215,25 @@ public sealed class MobileMainView : UserControl
             ShowMobileModal(MobileDialogs.CreatePortalManagerOverlay(_vm, () => CloseMobileModal(reopenMenu: true)));
         _vm.PortalSwitchDialogRequested += () => ShowMobileModal(MobileDialogs.CreatePortalSwitchOverlay(_vm, () => CloseMobileModal(reopenMenu: false)));
         _vm.RemoteLearnRequested += async () => { _vm.ModalDialogOpen = true; try { await RemoteLearnDialog.ShowAsync(this); } catch (Exception ex) { AppLog.Write(ex); } finally { _vm.ModalDialogOpen = false; Focus(); _vm.ReopenMainMenu(); } };
+        _vm.GlobalPlaylistImportRequested += async () =>
+        {
+            _vm.ModalDialogOpen = true;
+            try
+            {
+                var initDir = !string.IsNullOrWhiteSpace(_vm.Settings.LastPlaylistDir) && Directory.Exists(_vm.Settings.LastPlaylistDir) ? _vm.Settings.LastPlaylistDir : null;
+                var picked = await AvaloniaFilePicker.PickFilePathAsync(this, Loc.T("dlg_central_m3u"), initDir, "*.m3u", "*.m3u8");
+                if (string.IsNullOrEmpty(picked) || !File.Exists(picked)) return;
+                var entries = Playlist.Parse(await File.ReadAllTextAsync(picked, System.Text.Encoding.UTF8));
+                if (entries.Count == 0) return;
+                var dir = Path.GetDirectoryName(picked);
+                if (!string.IsNullOrEmpty(dir)) { _vm.Settings.LastPlaylistDir = dir; _vm.Settings.Save(); }
+                PortalStore.SaveGlobalPlaylistEntries(entries);
+                PortalStore.SetPortalListMode(_vm.Settings, 2);
+                await _vm.ReloadChannelListsAsync(forceRebuild: true);
+            }
+            catch (Exception ex) { AppLog.Write(ex); }
+            finally { _vm.ModalDialogOpen = false; Focus(); _vm.ReopenMainMenu(); }
+        };
         _vm.AddLanguageRequested += async () =>
         {
             _vm.ModalDialogOpen = true;

@@ -6,6 +6,7 @@ public sealed partial class MainViewModel
 {
     string _channelFilter = "";
     public string ChannelFilter { get => _channelFilter; set { if (Set(ref _channelFilter, value ?? "")) { Raise(nameof(BouquetName)); _ = ReloadListAsync(null, 0, false); } } }
+    public event Action? GlobalPlaylistImportRequested;
     public event Func<Func<Task>, Task>? MergeModalWorkRequested;
     public TaskCompletionSource? MergeCompletedTcs;
     bool _mergeProgressVisible;
@@ -245,12 +246,14 @@ public sealed partial class MainViewModel
     {
         get
         {
+            int srcMode = PortalStore.ResolveEffectiveListMode(PortalStore.GetActivePortal(_settings));
+            string tag = srcMode == 2 ? " [Global]" : (srcMode == 1 ? " [Playlist]" : "");
             var coreName = _favMoveMode ? Loc.T("fav_move_mode")
                 : _pickerActive ? (_satMode ? "Sat-Bouquets" : Loc.T("bouquet_picker_title"))
                 : _allMode ? Loc.T("bouquet_all")
                 : _bouquets.Count > 0 ? _bouquets[_bouquet].Name
                 : (_satMode ? "Sat-Bouquets" : Loc.T("bouquet_picker_title"));
-            return coreName + (_channelFilter.Length > 0 ? $"  [{_channelFilter}]" : "");
+            return coreName + tag + (_channelFilter.Length > 0 ? $"  [{_channelFilter}]" : "");
         }
     }
     public string SortText => ViewingAll ? "A–Z" : _sortByName ? Loc.T("opt_name") : Loc.T("opt_number");

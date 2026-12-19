@@ -273,7 +273,7 @@ public sealed partial class MainViewModel
     int ChannelTotal => _services.Where(kv => kv.Key != AllRef).Sum(kv => kv.Value.Count);
 
     /// <summary>Menü „Senderlisten neu laden“ / F2 in der Kanalliste: Playlist neu einlesen, Portal-Kanalliste holen und die lokale Kopie ersetzen.</summary>
-    public async Task ReloadChannelListsAsync()
+    public async Task ReloadChannelListsAsync(bool forceRebuild = true)
     {
         if (_api == null) { Notify(Loc.T("msg_not_connected")); return; }
         Notify(Loc.T("msg_lists_reloading"));
@@ -281,7 +281,7 @@ public sealed partial class MainViewModel
         var bouquetRef = _bouquets.Count > 0 ? _bouquets[Math.Min(_bouquet, _bouquets.Count - 1)].Ref : null;
         var currentRef = Current?.Ref;
         var selectedRef = (ChannelPager.Selected?.Tag as Channel)?.Ref;
-        try { await EnsureChannelListsAsync(reload: true); }
+        try { await EnsureChannelListsAsync(reload: forceRebuild); }
         catch (Exception ex) { Notify(Loc.T("msg_list_error", Short(ex))); return; }
 
         _bouquet = Math.Max(0, _bouquets.FindIndex(b => b.Ref == bouquetRef));
@@ -300,16 +300,24 @@ public sealed partial class MainViewModel
         Notify(Loc.T("msg_lists_reloaded", _bouquets.Count, ChannelTotal, _matched) + (_listNote != null ? " – " + _listNote : ""));
     }
 
-    List<Channel> CollapseVariants(List<Channel> list) =>
-        list.GroupBy(c => ChannelKey.CleanKey(string.IsNullOrEmpty(c.RawName) ? c.Name : c.RawName))
+    List<Channel> CollapseVariants(List<Channel> list)
+    {
+        var now = DateTime.Now;
+        return list.GroupBy(c => ChannelKey.CleanKey(string.IsNullOrEmpty(c.RawName) ? c.Name : c.RawName))
             .Select(g =>
             {
                 var ordered = OrderVariants(g.ToList());
                 var primary = ordered.First();
                 primary.Variants = ordered;
+                if (primary.Now(now) == null)
+                {
+                    var donor = ordered.FirstOrDefault(v => v.Now(now) != null) ?? ordered.FirstOrDefault(v => v.Events.Any(e => e.End > now));
+                    if (donor != null) primary.Epg = donor.Epg;
+                }
                 return primary;
             })
             .ToList();
+    }
 
     Task<List<Channel>> GetChannelsAsync(int bouquetIndex) =>
         Task.FromResult(bouquetIndex >= 0 && bouquetIndex < _bouquets.Count && _services.TryGetValue(_bouquets[bouquetIndex].Ref, out var list) ? CollapseVariants(list) : new List<Channel>());
@@ -445,13 +453,15 @@ public sealed partial class MainViewModel
     {
         if (!_services.TryGetValue(AllRef, out var all) || all.Count == 0) return false;
         var now = DateTime.Now;
+        int missingNow = 0;
         foreach (var c in all)
         {
-            if (Is247(c) || c.Events.Count == 0) continue;
+            if (Is247(c)) continue;
             if (c.Events.All(e => e.Placeholder || e.Title == "Stream (24/7)")) continue;
-            if (c.Next(now) == null) return true;
+            if (c.Now(now) == null) missingNow++;
+            else if (c.Next(now) == null) return true;
         }
-        return false;
+        return missingNow > all.Count / 3;
     }
 
     async Task RunFullEpgPreloadAsync(CancellationToken ct, bool forceRefresh = false)
@@ -468,7 +478,7 @@ public sealed partial class MainViewModel
                 if (stored != null && stored.IsFresh)
                 {
                     ApplyFullStoreToChannels(stored, all);
-                    if (XmltvDue()) await UpdateXmltvAsync(manual: false);
+                    if (XmltvDue() || HasAnyChannelMissingNextEpg()) await UpdateXmltvAsync(manual: false);
                     ApplyXmltvAll();
                     ShareSiblingEpg();
                     _epgPreloadComplete = true;
