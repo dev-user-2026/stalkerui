@@ -39,13 +39,15 @@ public sealed partial class MainViewModel
         ("serien", "serienplus"), ("s", "serienplus"), ("splus", "serienplus"),
         ("anixeserie", "anixeplus"), ("anixehdserie", "anixeplus"),
         ("dfbtvfree", "dfbtv"), ("leotv2206", "leotv"),
-        ("penthousegoldcz", "penthousegold"), ("penthouserealitytvcz", "penthousereality"),
+        ("penthousegoldcz", "penthousegold"), ("penthouserealitytvcz", "penthousereality"), ("penthouserealitytv", "penthousereality"),
+        ("srfzweihd", "srf2"), ("srfeinshd", "srf1"),
+        ("uhd1byastrahd", "uhd1"), ("uhd1byastra", "uhd1"),
         ("dorcelxxx", "dorceltv"), ("vividred", "vividtv"),
     };
 
     static string NormalizeSatKey(string rawName)
     {
-        var noPipes = Regex.Replace(rawName ?? "", @"^(?:XXX\s*:\s*)?(?:\[[^\]]+\]\s*)*|\|[^|]+\||\([^)]*\)|\b(?:CZ|SK|FREE)\b", " ", RegexOptions.IgnoreCase);
+        var noPipes = Regex.Replace(rawName ?? "", @"^(?:XXX\s*:\s*)?(?:\[[^\]]+\]\s*)*|\|[^|]+\||\([^)]*\)|\b(?:CZ|SK|FREE|SD|HD|FHD|UHD|4K)\b", " ", RegexOptions.IgnoreCase);
         var k = ChannelKey.CleanKey(noPipes);
         foreach (var (from, to) in SatNameAliases)
         {
