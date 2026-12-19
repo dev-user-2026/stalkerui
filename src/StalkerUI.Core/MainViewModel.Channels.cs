@@ -256,9 +256,9 @@ public sealed partial class MainViewModel
         _stalkerBouquets = _bouquets.Where(b => b.Ref != FavRef && b.Ref != AllRef && !b.Ref.StartsWith(SatPrefix)).ToList();
         if (Playlist.Load().Count > 0) BuildSatBouquetsFrom(OpenAtvImporter.LoadSaved()); else _satBouquets.Clear();
         ChannelBuilder.LinkEpg(_services.Values.SelectMany(l => l));
+        _xmltv ??= XmltvStore.Load();
         if (EpgFullStore.Load(_settings) is { } cachedEpg && cachedEpg.PortalEvents.Count > 0)
             ApplyFullStoreToChannels(cachedEpg, all);
-        _xmltv ??= XmltvStore.Load();
         if (_xmltv != null)
         {
             foreach (var kv in _services)
@@ -508,7 +508,7 @@ public sealed partial class MainViewModel
             catch (Exception ex) { AppLog.Write(ex); }
 
             var now = DateTime.Now;
-            var missing = unique.Where(c => !map.TryGetValue(c.PortalId, out var evs) || !evs.Any(e => e.Start <= now && now < e.End) || !evs.Any(e => e.Start >= now)).ToList();
+            var missing = unique.Where(c => !(c.Epg.FromXmltv && c.Now(now) != null) && (!map.TryGetValue(c.PortalId, out var evs) || !evs.Any(e => e.Start <= now && now < e.End) || !evs.Any(e => e.Start >= now))).ToList();
 
             using var gate = new SemaphoreSlim(2, 2);
             var tasks = missing.Select(async c =>
@@ -572,6 +572,7 @@ public sealed partial class MainViewModel
         var now = DateTime.Now;
         foreach (var c in all)
         {
+            if (c.Epg.FromXmltv && c.Now(now) != null) continue;
             if (c.PortalId.Length == 0 || !store.PortalEvents.TryGetValue(c.PortalId, out var events) || events.Count == 0) continue;
             c.Events.Clear(); c.Events.AddRange(events);
             c.EpgLoaded = true; c.EpgLoadedAt = now; c.Epg.FromXmltv = false;
