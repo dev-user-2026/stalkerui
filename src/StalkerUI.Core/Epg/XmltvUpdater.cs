@@ -221,13 +221,14 @@ public static class XmltvUpdater
                 var id = (string?)el.Attribute("id") ?? "";
                 var keys = new List<string>();
                 if (ids.TryGetValue(id, out var byId)) keys.Add(byId);
-                var idName = ChannelKey.EpgName(id.Contains('.') ? id[..id.IndexOf('.')] : id);
+                var strippedId = System.Text.RegularExpressions.Regex.Replace(id, @"\.(?:de|at|ch|tv|com|net|org|uk|eu|info|hd|sd|fhd|uhd)$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                var idName = ChannelKey.EpgName(strippedId);
                 var firstDn = el.Elements("display-name").Select(dn => ChannelKey.EpgName(dn.Value)).FirstOrDefault(nk => nk.Length >= 3);
                 bool isSkyXml = idName.Contains("sky", StringComparison.OrdinalIgnoreCase) || (firstDn != null && firstDn.Contains("sky", StringComparison.OrdinalIgnoreCase));
-                if (idName.Length >= 3 && names.TryGetValue(idName, out var byIdName))
-                    keys.AddRange(isSkyXml ? byIdName.Where(k => k.Contains("sky", StringComparison.OrdinalIgnoreCase)) : byIdName.Where(k => !k.Contains("sky", StringComparison.OrdinalIgnoreCase)));
-                if (keys.Count == 0 && firstDn != null && names.TryGetValue(firstDn, out var set))
+                if (firstDn != null && names.TryGetValue(firstDn, out var set))
                     keys.AddRange(isSkyXml ? set.Where(k => k.Contains("sky", StringComparison.OrdinalIgnoreCase)) : set.Where(k => !k.Contains("sky", StringComparison.OrdinalIgnoreCase)));
+                if (keys.Count == 0 && idName.Length >= 3 && names.TryGetValue(idName, out var byIdName))
+                    keys.AddRange(isSkyXml ? byIdName.Where(k => k.Contains("sky", StringComparison.OrdinalIgnoreCase)) : byIdName.Where(k => !k.Contains("sky", StringComparison.OrdinalIgnoreCase)));
                 keys = keys.Distinct().Where(k => !already.ContainsKey(k)).ToList();
                 if (id.Length > 0 && keys.Count > 0) map[id] = keys;
                 continue;
