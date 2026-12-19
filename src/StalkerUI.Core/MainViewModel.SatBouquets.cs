@@ -199,7 +199,27 @@ public sealed partial class MainViewModel
         _settings.SatIp = ip.Trim(); _settings.SatUser = user.Trim(); _settings.SatPass = pass; _settings.Save();
         onProgress?.Invoke("1/4 Lade Bouquets vom Receiver …");
         var imported = await OpenAtvImporter.FetchFromReceiverAsync(_settings.SatIp, _settings.SatUser, _settings.SatPass);
+        if (imported.Count == 0)
+            throw new InvalidOperationException("Keine Bouquets vom Receiver empfangen (IP/Passwort/OpenWebif prüfen).");
         var snapshot = _services.Where(kv => !kv.Key.StartsWith(SatPrefix) && kv.Key != FavRef).SelectMany(kv => kv.Value).GroupBy(c => c.Ref).Select(g => g.First()).ToList();
+        if (_api != null)
+        {
+            try
+            {
+                var allPortal = await _api.GetAllChannelsAsync();
+                if (allPortal.Count > 0)
+                {
+                    snapshot = allPortal.Select(p =>
+                    {
+                        var raw = ChannelKey.Display(p.Name);
+                        var url = StalkerClient.StripCmd(p.Cmd);
+                        var token = url.Length > 0 ? Playlist.KeyOf(url) : p.Id;
+                        return new Channel { Number = p.Number, Name = ChannelKey.CleanTitle(raw), RawName = raw, Ref = !string.IsNullOrWhiteSpace(token) ? token : p.Id, Url = url, PortalId = p.Id, Cmd = p.Cmd };
+                    }).ToList();
+                }
+            }
+            catch { }
+        }
         var (services, bouquets) = await Task.Run(() => ComputeSatBouquets(imported, snapshot, msg => onProgress?.Invoke("2/4 " + msg)));
         onProgress?.Invoke("3/4 Erstelle Bericht …");
         await Task.Run(() => WriteMissingSatReport(imported, snapshot));
