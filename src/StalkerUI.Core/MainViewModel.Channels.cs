@@ -309,9 +309,13 @@ public sealed partial class MainViewModel
                 var ordered = OrderVariants(g.ToList());
                 var primary = ordered.First();
                 primary.Variants = ordered;
-                if (primary.Now(now) == null)
+                var bestWithNow = ordered.FirstOrDefault(v => v.Epg.FromXmltv && v.Now(now) != null)
+                    ?? ordered.FirstOrDefault(v => v.Now(now) != null);
+                if (bestWithNow != null && !ReferenceEquals(primary, bestWithNow))
+                    primary.Epg = bestWithNow.Epg;
+                else if (primary.Now(now) == null)
                 {
-                    var donor = ordered.FirstOrDefault(v => v.Now(now) != null) ?? ordered.FirstOrDefault(v => v.Events.Any(e => e.End > now));
+                    var donor = ordered.FirstOrDefault(v => v.Events.Any(e => e.End > now));
                     if (donor != null) primary.Epg = donor.Epg;
                 }
                 return primary;
@@ -395,11 +399,13 @@ public sealed partial class MainViewModel
     {
         if (_api == null) return;
 
+        var now = DateTime.Now;
         if (await EnsureBulkEpgAsync() && _epgBulk != null)
         {
             foreach (var c in list)
             {
                 if (c.EpgLoaded || c.PortalId.Length == 0) continue;
+                if (c.Epg.FromXmltv && c.Now(now) != null) continue;
                 if (!_epgBulk.TryGetValue(c.PortalId, out var events)) continue;
                 c.Events.Clear();
                 c.Events.AddRange(events);
@@ -414,7 +420,8 @@ public sealed partial class MainViewModel
     async Task LoadEpgAsync(Channel c)
     {
         if (_api == null) return;
-        if (c.PortalId.Length > 0)
+        var now = DateTime.Now;
+        if (c.PortalId.Length > 0 && !(c.Epg.FromXmltv && c.Now(now) != null))
         {
             try
             {

@@ -89,16 +89,21 @@ public sealed partial class MainViewModel
 
     public void ClearAllEpgCaches()
     {
+        _epgPreloadCts?.Cancel();
         _xmltv = null;
         _epgBulk = null;
         _epgBulkAt = DateTime.MinValue;
+        _lastFullEpgRefresh = DateTime.MinValue;
+        _lastAutoEpgCheck = DateTime.MinValue;
         try
         {
             if (Directory.Exists(AppPaths.CacheDirectory))
             {
-                foreach (var f in Directory.GetFiles(AppPaths.CacheDirectory, "epg-*.json"))
+                foreach (var f in Directory.GetFiles(AppPaths.CacheDirectory, "epg-*.*"))
                     try { File.Delete(f); } catch { }
             }
+            var reportFile = Path.Combine(AppPaths.DataDirectory, "missing-epg.txt");
+            if (File.Exists(reportFile)) try { File.Delete(reportFile); } catch { }
         }
         catch { }
         foreach (var kv in _services)
@@ -106,9 +111,15 @@ public sealed partial class MainViewModel
             foreach (var ch in kv.Value)
             {
                 ch.Epg = new EpgData();
+                if (ch.Variants != null)
+                    foreach (var v in ch.Variants) v.Epg = new EpgData();
             }
         }
+        if (Current != null) Current.Epg = new EpgData();
+        if (_detailChannel != null) _detailChannel.Epg = new EpgData();
+        if (_hoverChannel != null) _hoverChannel.Epg = new EpgData();
         ChannelBuilder.LinkEpg(_services.Values.SelectMany(l => l));
+        RefreshAllViewsAfterEpg();
     }
 
     /// <summary>Programmdaten der öffentlichen Quellen in alle Sender übernehmen und die Anzeige auffrischen.</summary>
