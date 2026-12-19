@@ -87,7 +87,7 @@ public static class ChannelKey
         var t = Regex.Replace(CleanTitle(name), @"\b(?:HD|FHD|UHD|4K|SD)\b", " ", RegexOptions.IgnoreCase).ToLowerInvariant()
             .Replace("ä", "ae").Replace("ö", "oe").Replace("ü", "ue").Replace("ß", "ss");
         var k = new string(t.Where(char.IsLetterOrDigit).ToArray());
-        foreach (var (from, to) in EpgAliases) if (k == from) { k = to; break; }
+        var syn = ChannelSynonyms.Canonicalize(name); if (syn.Length > 0) return syn;
         return k.Length > 0 ? k : Name(name);
     }
     /// <summary>Bereinigter Kanalname ohne Präfixe (DE VIP, DE AMZ, MAGENTA, ADULT, |...|) und ohne Qualitäts-Suffixe (HD, FHD, 4K, RAW...).</summary>
@@ -137,7 +137,7 @@ public static class ChannelKey
     {
         var d = NoiseToken.Replace(Brackets.Replace(Display(name), " "), " ").ToLowerInvariant().Replace("ä", "ae").Replace("ö", "oe").Replace("ü", "ue").Replace("ß", "ss");
         var s = new string(d.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
-        foreach (var (from, to) in EpgAliases) if (s == from) { s = to; break; }
+        var syn = ChannelSynonyms.Canonicalize(name); if (syn.Length > 0) return syn;
         return s;
     }
 

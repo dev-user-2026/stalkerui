@@ -48,14 +48,9 @@ public sealed partial class MainViewModel
     static string NormalizeSatKey(string rawName)
     {
         var noPipes = Regex.Replace(rawName ?? "", @"^(?:XXX\s*:\s*)?(?:\[[^\]]+\]\s*)*|\|[^|]+\||\([^)]*\)|\b(?:CZ|SK|FREE|SD|HD|FHD|UHD|4K)\b", " ", RegexOptions.IgnoreCase);
-        var k = ChannelKey.CleanKey(noPipes);
-        foreach (var (from, to) in SatNameAliases)
-        {
-            if (k == from) return to;
-            if (k.StartsWith(from, StringComparison.Ordinal) && k.Length <= from.Length + 4)
-                k = to + k.Substring(from.Length);
-        }
-        return k;
+        var canon = ChannelSynonyms.Canonicalize(noPipes);
+        if (canon.Length > 0) return canon;
+        return ChannelKey.CleanKey(noPipes);
     }
 
     static string StripRegionSuffix(string key)
