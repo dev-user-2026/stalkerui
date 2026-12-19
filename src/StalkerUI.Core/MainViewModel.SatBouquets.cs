@@ -35,12 +35,17 @@ public sealed partial class MainViewModel
         ("natgeowild", "nationalgeographicwild"), ("natgeo", "nationalgeographic"),
         ("n24doku", "weltdoku"), ("n24", "welt"), ("eurosport1", "eurosport"),
         ("nickcc", "nickelodeon"), ("nickcomedycentral", "comedycentral"),
-        ("waltdisneychannel", "disneychannel"), ("serien", "serienplus"),
+        ("waltdisneychannel", "disneychannel"), ("disneytv", "disneychannel"),
+        ("serien", "serienplus"), ("s", "serienplus"), ("splus", "serienplus"),
+        ("anixeserie", "anixeplus"), ("anixehdserie", "anixeplus"),
+        ("dfbtvfree", "dfbtv"), ("leotv2206", "leotv"),
+        ("penthousegoldcz", "penthousegold"), ("penthouserealitytvcz", "penthousereality"),
+        ("dorcelxxx", "dorceltv"), ("vividred", "vividtv"),
     };
 
     static string NormalizeSatKey(string rawName)
     {
-        var noPipes = Regex.Replace(rawName ?? "", @"^(?:XXX\s*:\s*)?(?:\[[^\]]+\]\s*)*|\|[^|]+\|", " ", RegexOptions.IgnoreCase);
+        var noPipes = Regex.Replace(rawName ?? "", @"^(?:XXX\s*:\s*)?(?:\[[^\]]+\]\s*)*|\|[^|]+\||\([^)]*\)|\b(?:CZ|SK|FREE)\b", " ", RegexOptions.IgnoreCase);
         var k = ChannelKey.CleanKey(noPipes);
         foreach (var (from, to) in SatNameAliases)
         {
@@ -206,7 +211,7 @@ public sealed partial class MainViewModel
         {
             try
             {
-                var allPortal = await _api.GetAllChannelsAsync();
+                var gMap = await _api.GetGenresAsync(); var allPortal = await _api.GetChannelsForGenresAsync(gMap);
                 if (allPortal.Count > 0)
                 {
                     snapshot = allPortal.Select(p =>

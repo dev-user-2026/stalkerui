@@ -77,7 +77,7 @@ public static class OpenAtvImporter
                 string sRef = s.TryGetProperty("servicereference", out var ssr) ? ssr.GetString() ?? "" : "";
                 if (sRef.StartsWith("1:64:", StringComparison.OrdinalIgnoreCase)) continue;
                 string cName = s.TryGetProperty("servicename", out var csn) ? csn.GetString() ?? "" : "";
-                if (!string.IsNullOrWhiteSpace(cName) && !ChannelKey.IsMarker(cName))
+                if (!string.IsNullOrWhiteSpace(cName) && !cName.Trim().Equals("<n/a>", StringComparison.OrdinalIgnoreCase) && !ChannelKey.IsMarker(cName))
                     target.Add(cName.Trim());
             }
         }
