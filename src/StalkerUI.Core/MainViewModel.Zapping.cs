@@ -101,7 +101,12 @@ public sealed partial class MainViewModel
                 changed = true;
             }
         }
-        if (changed) _settings.Save();
+        if (changed)
+        {
+            _settings.Save();
+            int mode = PortalStore.ResolveEffectiveListMode(PortalStore.GetActivePortal(_settings));
+            PortalStore.SavePortalChannelState(_settings, mode, _settings.LastBouquet, c.Ref);
+        }
     }
 
     /// <summary>

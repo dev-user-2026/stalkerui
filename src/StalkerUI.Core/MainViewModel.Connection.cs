@@ -83,8 +83,10 @@ public sealed partial class MainViewModel
         _settings.PortalUrl = p.PortalUrl.Trim();
         var keepActive = !string.IsNullOrWhiteSpace(_settings.ActiveMac) && parsed.Macs.Any(m => m.Mac.Equals(_settings.ActiveMac, StringComparison.OrdinalIgnoreCase) && !m.IsExpired(DateTime.Now));
         _settings.Mac = keepActive ? _settings.ActiveMac : "";
-        _settings.LastBouquet = "";
-        _settings.LastChannel = "";
+        int nextMode = PortalStore.ResolveEffectiveListMode(p);
+        var (savedModeB, savedModeCh) = PortalStore.LoadPortalChannelState(_settings, nextMode);
+        _settings.LastBouquet = savedModeB;
+        _settings.LastChannel = savedModeCh;
         _settings.Save();
         _satMode = false;
         _bouquets.Clear();
@@ -205,6 +207,11 @@ public sealed partial class MainViewModel
 
             if (_api != null && _settings.ActiveMac != _api.Mac) { _settings.ActiveMac = _api.Mac; _settings.Save(); }
 
+            int curMode = PortalStore.ResolveEffectiveListMode(PortalStore.GetActivePortal(_settings));
+            var (modeB, modeCh) = PortalStore.LoadPortalChannelState(_settings, curMode);
+            if (!string.IsNullOrEmpty(modeB)) _settings.LastBouquet = modeB;
+            if (!string.IsNullOrEmpty(modeCh)) _settings.LastChannel = modeCh;
+
             int savedB = !string.IsNullOrEmpty(_settings.LastBouquet) ? _bouquets.FindIndex(b => b.Ref == _settings.LastBouquet) : -1;
             if (savedB < 0 && _satMode) savedB = _bouquets.FindIndex(b => b.Ref.StartsWith(SatPrefix));
             if (savedB < 0) savedB = _bouquets.FindIndex(b => b.Ref != AllRef && b.Ref != FavRef);
@@ -218,13 +225,18 @@ public sealed partial class MainViewModel
 
             var list = await GetChannelsAsync(_bouquet);
             var bRef = (_bouquet >= 0 && _bouquet < _bouquets.Count) ? _bouquets[_bouquet].Ref : "";
-            _settings.BouquetLast.TryGetValue(bRef, out var bLastRef);
-            var targetRef = !string.IsNullOrEmpty(bLastRef) ? bLastRef : _settings.LastChannel;
+            var targetRef = !string.IsNullOrEmpty(_settings.LastChannel) ? _settings.LastChannel
+                : (_settings.BouquetLast.TryGetValue(bRef, out var bLastRef) ? bLastRef : "");
             var savedCh = !string.IsNullOrEmpty(targetRef)
-                ? list.FirstOrDefault(c => c.Ref == targetRef || ChannelKey.Of(c.Ref) == ChannelKey.Of(targetRef))
+                ? list.FirstOrDefault(c => c.Ref == targetRef || ChannelKey.Of(c.Ref) == ChannelKey.Of(targetRef) ||
+                    (c.Variants != null && c.Variants.Any(v => v.Ref == targetRef || ChannelKey.Of(v.Ref) == ChannelKey.Of(targetRef))))
                 : null;
+            if (savedCh == null && !string.IsNullOrEmpty(targetRef))
+            {
+                savedCh = FindChannel(targetRef);
+                if (savedCh != null) SelectBouquetOf(savedCh);
+            }
             var (channel, startSource) = savedCh != null ? (savedCh, "last") : ResolveStartChannel(list);
-            if (savedB < 0) SelectBouquetOf(channel);
             InitVolume();
 
             if (channel != null) SetChannel(channel, fromUser: false);

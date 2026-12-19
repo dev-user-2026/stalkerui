@@ -17,6 +17,15 @@ public sealed partial class MainViewModel
     public void ToggleBouquetPicker()
     {
         if (Mode != UiMode.ChannelList || _favMoveMode) return;
+        var active = PortalStore.GetActivePortal(_settings);
+        int curMode = PortalStore.ResolveEffectiveListMode(active);
+        if (!_pickerActive && curMode != 0 && _bouquets.Count > 0)
+        {
+            OpenBouquetPicker();
+            return;
+        }
+        _pickerActive = false;
+        RaisePickerState();
         _ = CycleListSourceModeAsync();
     }
 
@@ -33,13 +42,18 @@ public sealed partial class MainViewModel
 
         if (available.Count <= 1)
         {
-            Notify("Keine weitere Playlist (Portal / Global) vorhanden");
+            if (_bouquets.Count > 0 && !_pickerActive) OpenBouquetPicker();
+            else Notify("Keine weitere Playlist (Portal / Global) vorhanden");
             return;
         }
 
         int pos = available.IndexOf(cur);
         int next = available[(pos + 1) % available.Count];
         PortalStore.SetPortalListMode(_settings, next);
+        var (savedB, savedCh) = PortalStore.LoadPortalChannelState(_settings, next);
+        _settings.LastBouquet = savedB;
+        _settings.LastChannel = savedCh;
+        _settings.Save();
         _satMode = false;
 
         string label = next == 2 ? "Globale Playlist" : (next == 1 ? "Portal-Playlist" : "Portal-Genres");

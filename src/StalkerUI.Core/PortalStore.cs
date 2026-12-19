@@ -13,6 +13,8 @@ public sealed class PortalProfile
     public string PlaylistPath { get; set; } = "";
     public bool SortBouquets { get; set; } = true;
     public int ListMode { get; set; } = 0; // 0 = PortalGenres, 1 = PortalPlaylist, 2 = GlobalPlaylist
+    public Dictionary<int, string> ModeLastBouquet { get; set; } = new();
+    public Dictionary<int, string> ModeLastChannel { get; set; } = new();
 }
 public static class PortalUrlHelper { public static bool IsLocalPortal(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.IsLoopback || System.Net.IPAddress.TryParse(u.Host, out var ip) && (ip.GetAddressBytes() is [10, ..] or [192, 168, ..] or [172, >= 16 and <= 31, ..])); }
 
@@ -168,6 +170,27 @@ public static class PortalStore
         }
         catch { }
         return "";
+    }
+
+    public static void SavePortalChannelState(ConnectionSettings s, int mode, string bouquetRef, string channelRef)
+    {
+        var portals = LoadAll(s);
+        var active = portals.FirstOrDefault(p => p.PortalUrl.Trim().TrimEnd('/').Equals(s.PortalUrl.Trim().TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
+        if (active == null) return;
+        active.ModeLastBouquet ??= new();
+        active.ModeLastChannel ??= new();
+        if (!string.IsNullOrEmpty(bouquetRef)) active.ModeLastBouquet[mode] = bouquetRef;
+        if (!string.IsNullOrEmpty(channelRef)) active.ModeLastChannel[mode] = channelRef;
+        SaveAll(portals);
+    }
+
+    public static (string Bouquet, string Channel) LoadPortalChannelState(ConnectionSettings s, int mode)
+    {
+        var active = GetActivePortal(s);
+        if (active == null) return (s.LastBouquet, s.LastChannel);
+        string b = active.ModeLastBouquet != null && active.ModeLastBouquet.TryGetValue(mode, out var bv) ? bv : "";
+        string ch = active.ModeLastChannel != null && active.ModeLastChannel.TryGetValue(mode, out var cv) ? cv : "";
+        return (b, ch);
     }
 
     public static void ApplyToProviderFile(PortalProfile p) { }
