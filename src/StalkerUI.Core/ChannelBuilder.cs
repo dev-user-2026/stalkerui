@@ -161,8 +161,8 @@ public static class ChannelBuilder
             var digits = TrailingDigits(e.Key);
             if (digits.Length > 0)
             {
-                if (_byDigits.TryGetValue(digits, out p) && Similar(name, ChannelKey.Name(p.Name))) return p;
-                if (_byId.TryGetValue(digits, out p) && Similar(name, ChannelKey.Name(p.Name))) return p;
+                if (_byDigits.TryGetValue(digits, out p) && Similar(e.Name, p.Name)) return p;
+                if (_byId.TryGetValue(digits, out p) && Similar(e.Name, p.Name)) return p;
             }
             if (e.Group.Contains("24 - 7", StringComparison.OrdinalIgnoreCase) || e.Group.Contains("24/7", StringComparison.OrdinalIgnoreCase)) return null;
             if (name.Length > 0 && _byName.TryGetValue(name, out p)) return p;
@@ -179,7 +179,13 @@ public static class ChannelBuilder
             return s[i..];
         }
 
-        static bool Similar(string a, string b) =>
-            a.Length > 0 && b.Length > 0 && a.Contains("sky", StringComparison.Ordinal) == b.Contains("sky", StringComparison.Ordinal) && (a == b || (a.Length >= 4 && b.Length >= 4 && (a.Contains(b) || b.Contains(a))));
+        static bool Similar(string a, string b)
+        {
+            if (a.Length == 0 || b.Length == 0) return false;
+            if (a == b) return true;
+            var ka = ChannelKey.CleanKey(a);
+            var kb = ChannelKey.CleanKey(b);
+            return ka.Length > 0 && ka == kb;
+        }
     }
 }

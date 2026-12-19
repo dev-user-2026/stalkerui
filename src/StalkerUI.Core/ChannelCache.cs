@@ -13,7 +13,7 @@ public sealed record CachedChannel(int Number, string Name, string Ref, string B
 /// </summary>
 public sealed class ChannelCache
 {
-    const int CurrentVersion = 11;
+    const int CurrentVersion = 12;
 
     public int Version { get; set; } = CurrentVersion;
     public string Host { get; set; } = "";
